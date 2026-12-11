@@ -1,0 +1,63 @@
+import { Link } from 'react-router-dom'
+import { links } from '@/config'
+import { useI18n } from '@/i18n'
+import { locales, type Locale } from '@/i18n'
+import { useTheme } from '@/hooks/useTheme'
+import { Button } from '../atoms/Button'
+
+export function AppHeader() {
+  const { dark, toggle } = useTheme()
+  const { t, locale, setLocale } = useI18n()
+  const themeLabel = dark ? t('nav.themeLight') : t('nav.themeDark')
+  return (
+    <header className="border-b border-line bg-surface">
+      <div className="mx-auto flex h-14 max-w-6xl items-center px-4">
+        <Link to="/" className="flex items-center gap-2.5">
+          <img src="/logo-light.svg" alt="" className="size-7 dark:hidden" />
+          <img src="/logo-dark.svg" alt="" className="hidden size-7 dark:block" />
+          <span className="text-[15px] font-semibold tracking-tight">Local Registry</span>
+        </Link>
+        <nav className="ml-8 mr-auto flex items-center gap-1" aria-label={t('nav.links')}>
+          {[
+            [t('nav.docs'), links.docs],
+            [t('nav.api'), links.api],
+            [t('nav.github'), links.github],
+          ].map(([label, href]) => (
+            <a
+              key={label}
+              href={href}
+              target="_blank"
+              rel="noreferrer"
+              className="px-3 py-1.5 text-sm text-muted hover:text-ink"
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+        <div className="mr-2 flex" role="group" aria-label={t('nav.language')}>
+          {(Object.keys(locales) as Locale[]).map((l) => (
+            <button
+              key={l}
+              type="button"
+              aria-pressed={locale === l}
+              onClick={() => setLocale(l)}
+              className={`h-7 border px-2 font-mono text-[11px] font-medium uppercase ${
+                locale === l ? 'border-ink bg-ink text-canvas' : 'border-line-strong text-muted hover:text-ink'
+              }`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        <Button
+          variant="ghost"
+          iconOnly
+          icon={dark ? 'sun' : 'moon'}
+          onClick={toggle}
+          aria-label={themeLabel}
+          title={themeLabel}
+        />
+      </div>
+    </header>
+  )
+}

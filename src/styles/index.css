@@ -1,0 +1,93 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --c-canvas: #f4f6f9;
+  --c-surface: #ffffff;
+  --c-surface2: #eef1f5;
+  --c-line: #dde3ea;
+  --c-line-strong: #c3ccd7;
+  --c-ink: #0e1b2c;
+  --c-muted: #52627a;
+  --c-subtle: #7a8aa0;
+  --c-accent-ink: #0a6f64;
+  --c-accent-soft: #e4f7f4;
+  --c-btn: #0e1b2c;
+  --c-btn-ink: #ffffff;
+  --c-red-bg: #fde8e8;
+  --c-red-ink: #a61b1b;
+  --c-green-bg: #e3f5e8;
+  --c-green-ink: #1c6b35;
+  --c-blue-bg: #e3edfb;
+  --c-blue-ink: #1d4f91;
+  --c-gray-bg: #eceff3;
+  --c-gray-ink: #4a5a70;
+}
+
+.dark {
+  --c-canvas: #08111d;
+  --c-surface: #0e1b2c;
+  --c-surface2: #14263f;
+  --c-line: #1f344d;
+  --c-line-strong: #2e4866;
+  --c-ink: #e8eef5;
+  --c-muted: #9fb1c6;
+  --c-subtle: #7288a0;
+  --c-accent-ink: #36d2c0;
+  --c-accent-soft: #0f3338;
+  --c-btn: #36d2c0;
+  --c-btn-ink: #0e1b2c;
+  --c-red-bg: #4a1a1f;
+  --c-red-ink: #ffb4b4;
+  --c-green-bg: #133826;
+  --c-green-ink: #9ee3b5;
+  --c-blue-bg: #16325a;
+  --c-blue-ink: #a9c8f5;
+  --c-gray-bg: #1f344d;
+  --c-gray-ink: #b8c6d6;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, 'Segoe UI', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  --color-primary: #0e1b2c;
+  --color-secondary: #36d2c0;
+  --color-tertiary: #ffd773;
+
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface2);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-subtle: var(--c-subtle);
+  --color-accent-ink: var(--c-accent-ink);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-btn: var(--c-btn);
+  --color-btn-ink: var(--c-btn-ink);
+  --color-red-bg: var(--c-red-bg);
+  --color-red-ink: var(--c-red-ink);
+  --color-green-bg: var(--c-green-bg);
+  --color-green-ink: var(--c-green-ink);
+  --color-blue-bg: var(--c-blue-bg);
+  --color-blue-ink: var(--c-blue-ink);
+  --color-gray-bg: var(--c-gray-bg);
+  --color-gray-ink: var(--c-gray-ink);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-sm text-ink antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-secondary) 35%, transparent);
+  }
+}
