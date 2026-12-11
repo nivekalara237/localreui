@@ -4,15 +4,32 @@ export function formatDate(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso))
 }
 
+/** Date and time, in the user's time zone. */
+export function formatDateTime(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
+}
+
 const units = {
-  en: { mb: 'MB', kb: 'KB' },
-  fr: { mb: 'Mo', kb: 'Ko' },
+  en: ['B', 'KB', 'MB', 'GB', 'TB'],
+  fr: ['o', 'Ko', 'Mo', 'Go', 'To'],
 }
 
 export function formatSize(bytes: number, locale: keyof typeof units): string {
-  const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-  const { mb, kb } = units[locale]
-  return bytes >= 1048576 ? `${number.format(bytes / 1048576)} ${mb}` : `${number.format(bytes / 1024)} ${kb}`
+  const names = units[locale]
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < names.length - 1) {
+    value /= 1024
+    unit++
+  }
+  const digits = unit === 0 ? 0 : 1
+  const number = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  return `${number.format(value)} ${names[unit]}`
+}
+
+/** The exact count, for a tooltip: "4 823 040 octets". */
+export function formatBytes(bytes: number, locale: keyof typeof units): string {
+  return `${new Intl.NumberFormat(locale).format(bytes)} ${locale === 'fr' ? 'octets' : 'bytes'}`
 }
 
 const osNames: Record<string, string> = {

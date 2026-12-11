@@ -1,20 +1,30 @@
 export type ChangeKind = 'security' | 'added' | 'changed' | 'fixed' | 'deprecated' | 'removed'
 export type ArtifactKind = 'archive' | 'binary' | 'package' | 'file' | 'source'
 
-export interface Platform {
-  os: string
-  archs: { arch: string; formats: string[] }[]
-}
-
 export interface ProductSummary {
   product: string
   displayName: string
   description: string
   latest: string | null
   updatedAt: string
-  deprecated?: boolean
-  keywords?: string[]
-  platforms?: Platform[]
+}
+
+/** An item of `GET /products/search`: the summary plus the fields used by the filters. */
+export interface SearchItem extends ProductSummary {
+  keywords: string[]
+  labels: Record<string, string>
+  license: string
+  /** Whether the current version is deprecated. */
+  deprecated: boolean
+}
+
+export interface SearchPage {
+  apiVersion: string
+  items: SearchItem[]
+  total: number
+  limit: number
+  /** Cursor of the next page, `null` on the last one. */
+  next: string | null
 }
 
 export interface Owner {
@@ -47,7 +57,6 @@ export interface ProductIndex {
   keywords: string[]
   labels: Record<string, string>
   install: string
-  readme?: string
   latest: string | null
   updatedAt: string
   versions: VersionEntry[]
@@ -75,6 +84,7 @@ export interface Artifact {
 }
 
 export interface Release {
+  apiVersion: string
   product: string
   displayName: string
   version: string
@@ -84,6 +94,7 @@ export interface Release {
   commit: string | null
   builtAt: string | null
   publishedAt: string
+  /** Identifier of the upload token (12 characters), not a person. */
   publishedBy: string
   deprecated: boolean
   securityUpdates: boolean

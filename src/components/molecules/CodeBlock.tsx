@@ -15,7 +15,7 @@ export function CodeBlock({ code, title }: CodeBlockProps) {
         </div>
       )}
       <div className="relative">
-        <pre className="overflow-x-auto px-3 py-2.5 font-mono text-[12.5px] leading-relaxed">
+        <pre className={`overflow-x-auto py-2.5 pl-3 font-mono text-[12.5px] leading-relaxed ${title ? 'pr-3' : 'pr-11'}`}>
           <code>{code}</code>
         </pre>
         {!title && (

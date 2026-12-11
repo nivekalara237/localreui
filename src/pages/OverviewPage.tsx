@@ -1,27 +1,17 @@
-import { Panel } from '@/components/molecules/Panel'
-import { EmptyState } from '@/components/molecules/EmptyState'
-import { MarkdownViewer } from '@/components/molecules/MarkdownViewer'
+import { LatestPanel } from '@/components/organisms/LatestPanel'
 import { ProductAside } from '@/components/organisms/ProductAside'
 import { VersionList } from '@/components/organisms/VersionList'
-import { useI18n } from '@/i18n'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useProduct } from '@/layouts/ProductLayout'
 
 export function OverviewPage() {
-  const { t } = useI18n()
   const index = useProduct()
+  useDocumentTitle(index.displayName)
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
       <div className="min-w-0 space-y-6">
-        <Panel>
-          {index.readme ? (
-            <div className="p-6">
-              <MarkdownViewer source={index.readme} />
-            </div>
-          ) : (
-            <EmptyState icon="file" title={t('product.noDocs')} description={t('product.noDocsHint')} />
-          )}
-        </Panel>
-        <VersionList index={index} limit={8} />
+        <LatestPanel index={index} />
+        <VersionList index={index} />
       </div>
       <ProductAside index={index} />
     </div>

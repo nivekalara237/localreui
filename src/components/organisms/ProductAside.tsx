@@ -1,10 +1,11 @@
+import { Link } from 'react-router-dom'
 import type { ProductIndex } from '@/api/types'
 import { useI18n } from '@/i18n'
-import { Chip } from '../atoms/Chip'
+import { catalogFilter, hostOf, safeEmail, safeHttpUrl } from '@/lib/links'
+import { chipClass } from '../atoms/Chip'
 import { Icon } from '../atoms/Icon'
-import { CodeBlock } from '../molecules/CodeBlock'
-import { DownloadsPanel } from './DownloadsPanel'
 import { Panel } from '../molecules/Panel'
+import { DownloadsPanel } from './DownloadsPanel'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -17,49 +18,83 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 export function ProductAside({ index }: { index: ProductIndex }) {
   const { t, formatDate } = useI18n()
+  const labels = Object.entries(index.labels ?? {})
+  const links = index.links.flatMap((l) => {
+    const url = safeHttpUrl(l.url)
+    return url ? [{ name: l.name || hostOf(url), url }] : []
+  })
+
   return (
     <div className="space-y-4">
       <DownloadsPanel index={index} />
-      {index.install && (
-        <Panel title={t('product.install')}>
-          <div className="p-3">
-            <CodeBlock code={index.install.replace(/```\w*\n?/g, '').trim()} />
-          </div>
-        </Panel>
-      )}
       <Panel title={t('product.details')}>
         <dl className="divide-y divide-line">
-          <Row label={t('product.license')}>{index.license}</Row>
+          {index.license && <Row label={t('product.license')}>{index.license}</Row>}
           <Row label={t('product.updated')}>{formatDate(index.updatedAt)}</Row>
-          <Row label={t('product.owners')}>
-            {index.owners.map((o) => (
-              <div key={o.name}>{o.name}</div>
-            ))}
-          </Row>
+          {index.owners.length > 0 && (
+            <Row label={t('product.owners')}>
+              <ul className="space-y-1">
+                {index.owners.map((o) => {
+                  const email = safeEmail(o.email)
+                  return (
+                    <li key={`${o.name}-${o.email ?? ''}`}>
+                      <div>{o.name}</div>
+                      {email && (
+                        <a href={`mailto:${email}`} className="text-xs text-muted underline underline-offset-2 hover:text-ink">
+                          {email}
+                        </a>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </Row>
+          )}
           {index.keywords.length > 0 && (
             <Row label={t('product.keywords')}>
               <span className="flex flex-wrap gap-1.5">
                 {index.keywords.map((k) => (
-                  <Chip key={k}>{k}</Chip>
+                  <Link key={k} to={catalogFilter('keyword', k)} className={`${chipClass()} hover:bg-surface-2`} title={t('product.filterBy', { value: k })}>
+                    {k}
+                  </Link>
+                ))}
+              </span>
+            </Row>
+          )}
+          {labels.length > 0 && (
+            <Row label={t('product.labels')}>
+              <span className="flex flex-wrap gap-1.5">
+                {labels.map(([key, value]) => (
+                  <Link
+                    key={key}
+                    to={catalogFilter('label', `${key}=${value}`)}
+                    className={`${chipClass('outline', true)} hover:bg-surface-2`}
+                    title={t('product.filterBy', { value: `${key}=${value}` })}
+                  >
+                    {key}={value}
+                  </Link>
                 ))}
               </span>
             </Row>
           )}
         </dl>
       </Panel>
-      {index.links.length > 0 && (
+      {links.length > 0 && (
         <Panel title={t('product.links')}>
           <ul className="divide-y divide-line">
-            {index.links.map((l) => (
+            {links.map((l) => (
               <li key={l.url}>
                 <a
                   href={l.url}
                   target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between px-4 py-2 hover:bg-surface-2"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-2 px-4 py-2 hover:bg-surface-2"
                 >
-                  {l.name}
-                  <Icon name="external" size={14} className="text-subtle" />
+                  <span className="min-w-0">
+                    <span className="block truncate">{l.name}</span>
+                    <span className="block truncate text-xs text-subtle">{hostOf(l.url)}</span>
+                  </span>
+                  <Icon name="external" size={14} className="shrink-0 text-subtle" />
                 </a>
               </li>
             ))}

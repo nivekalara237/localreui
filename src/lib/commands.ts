@@ -1,5 +1,5 @@
 import type { Artifact } from '@/api/types'
-import { publicUrl } from '@/config'
+import { absoluteUrl } from '@/config'
 import type { MessageKey } from '@/i18n'
 
 export interface Step {
@@ -7,7 +7,6 @@ export interface Step {
   code: string
 }
 
-const absolute = (url: string) => new URL(url, publicUrl).toString()
 const lastSegment = (url: string) => url.split('/').pop() ?? url
 
 function checksumCommand(a: Artifact): string {
@@ -25,7 +24,7 @@ function signatureCommand(a: Artifact, signature: string): string {
   const identity = win ? '$env:SIGNER_IDENTITY' : '"$SIGNER_IDENTITY"'
   const issuer = win ? '$env:SIGNER_ISSUER' : '"$SIGNER_ISSUER"'
   return [
-    `${curl} -fsSLO "${absolute(signature)}"`,
+    `${curl} -fsSLO "${absoluteUrl(signature)}"`,
     [
       `${cosign} verify-blob --bundle ${lastSegment(signature)}`,
       `--certificate-identity ${identity}`,
@@ -56,7 +55,7 @@ function installCommand(product: string, a: Artifact): string | null {
 }
 
 export function curlCommand(a: Artifact): string {
-  return `${a.os === 'windows' ? 'curl.exe' : 'curl'} -fsSLO "${absolute(a.url)}"`
+  return `${a.os === 'windows' ? 'curl.exe' : 'curl'} -fsSLO "${absoluteUrl(a.url)}"`
 }
 
 export function buildSteps(product: string, a: Artifact): Step[] {

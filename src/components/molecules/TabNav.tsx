@@ -17,7 +17,7 @@ export function TabNav({ tabs, label }: { tabs: Tab[]; label: string }) {
           end={t.end}
           className={({ isActive }) =>
             `-mb-px border-b-2 py-2.5 text-sm font-medium ${
-              isActive ? 'border-secondary text-ink' : 'border-transparent text-muted hover:text-ink'
+              isActive ? 'border-focus text-ink' : 'border-transparent text-muted hover:text-ink'
             }`
           }
         >

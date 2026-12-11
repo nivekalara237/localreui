@@ -30,6 +30,13 @@ const paths = {
   terminal: <path d="m5 7 5 5-5 5M12 18h7" />,
   file: <path d="M6 3h8l4 4v14H6V3Zm8 0v4h4" />,
   arrowLeft: <path d="M19 12H5m6-6-6 6 6 6" />,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8h.01" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof paths

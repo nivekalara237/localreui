@@ -10,7 +10,8 @@
   --c-line-strong: #c3ccd7;
   --c-ink: #0e1b2c;
   --c-muted: #52627a;
-  --c-subtle: #7a8aa0;
+  --c-subtle: #5f6f86; /* 4.5:1 on canvas, surface and surface-2 (WCAG AA) */
+  --c-focus: #0a6f64;
   --c-accent-ink: #0a6f64;
   --c-accent-soft: #e4f7f4;
   --c-btn: #0e1b2c;
@@ -33,7 +34,8 @@
   --c-line-strong: #2e4866;
   --c-ink: #e8eef5;
   --c-muted: #9fb1c6;
-  --c-subtle: #7288a0;
+  --c-subtle: #8197b0; /* 5:1 on surface-2 */
+  --c-focus: #36d2c0;
   --c-accent-ink: #36d2c0;
   --c-accent-soft: #0f3338;
   --c-btn: #36d2c0;
@@ -65,6 +67,7 @@
   --color-ink: var(--c-ink);
   --color-muted: var(--c-muted);
   --color-subtle: var(--c-subtle);
+  --color-focus: var(--c-focus);
   --color-accent-ink: var(--c-accent-ink);
   --color-accent-soft: var(--c-accent-soft);
   --color-btn: var(--c-btn);
@@ -84,7 +87,7 @@
     @apply bg-canvas font-sans text-sm text-ink antialiased;
   }
   :focus-visible {
-    outline: 2px solid var(--color-secondary);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
   ::selection {

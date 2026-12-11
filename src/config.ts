@@ -1,6 +1,30 @@
 export const useMock = import.meta.env.VITE_USE_MOCK === 'true'
-export const apiBase: string = import.meta.env.VITE_REGISTRY_URL ?? '/api'
-export const publicUrl: string = import.meta.env.VITE_PUBLIC_URL ?? window.location.origin
+
+/** Base of the API as seen by the browser: `/api` (dev proxy or reverse proxy) or the registry origin. */
+export const apiBase: string = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/+$/, '')
+
+/** Public origin of the registry, used to write absolute URLs in copied commands. */
+const publicBase: string | undefined = import.meta.env.VITE_PUBLIC_URL?.replace(/\/+$/, '')
+
+const isAbsolute = (url: string) => /^https?:\/\//i.test(url)
+
+/**
+ * Turns a URL sent by the server into a URL the browser can open.
+ * The server sends absolute URLs with `--public-url`, and paths from its root otherwise:
+ * those paths are served under `apiBase`, not under the origin of the interface.
+ */
+export function resolveUrl(url: string): string {
+  if (isAbsolute(url)) return url
+  return apiBase + (url.startsWith('/') ? url : `/${url}`)
+}
+
+/** Absolute URL for a command copied into a terminal (curl, cosign). */
+export function absoluteUrl(url: string): string {
+  if (isAbsolute(url)) return url
+  if (publicBase) return publicBase + (url.startsWith('/') ? url : `/${url}`)
+  return new URL(resolveUrl(url), window.location.origin).toString()
+}
+
 export const links = {
   docs: import.meta.env.VITE_DOCS_URL ?? 'https://local-registry.nivekaa.com',
   api: import.meta.env.VITE_API_URL ?? `${apiBase}/products`,

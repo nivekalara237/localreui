@@ -1,6 +1,36 @@
-import { NotFoundError, RegistryUnavailableError } from './errors'
+import { BadRequestError, NotFoundError, RegistryUnavailableError } from './errors'
 import type { RegistryClient } from './client'
-import type { Artifact, Change, Platform, ProductIndex, ProductSummary, Release, VersionEntry } from './types'
+import type { Artifact, Change, Owner, ProductIndex, ProductSummary, Release, SearchItem, SearchPage, VersionEntry } from './types'
+
+/** Mock-only description of what a product builds; the API does not expose it. */
+interface Platform {
+  os: string
+  archs: { arch: string; formats: string[] }[]
+}
+
+interface MockProduct extends ProductSummary {
+  platforms: Platform[]
+  keywords?: string[]
+  deprecated?: boolean
+  team?: 'plateforme' | 'qualite' | 'facturation'
+  license?: string
+}
+
+const teams: Record<string, Owner> = {
+  plateforme: { name: 'Équipe Plateforme', email: 'platform@corp.example' },
+  qualite: { name: 'Équipe Qualité', email: 'quality@corp.example' },
+  facturation: { name: 'Équipe Facturation', email: 'billing@corp.example' },
+}
+
+function card(p: MockProduct) {
+  const team = p.team ?? 'plateforme'
+  return {
+    license: p.license ?? 'Proprietary',
+    owners: [teams[team]],
+    keywords: p.keywords ?? [],
+    labels: { team, 'centre-de-coût': team === 'facturation' ? '7310' : '4512' } as Record<string, string>,
+  }
+}
 
 const linux = (n: number): Platform => ({
   os: 'linux',
@@ -31,23 +61,24 @@ const product = (
   displayName: string,
   description: string,
   platforms: Platform[],
-  latest: string,
+  latest: string | null,
   updatedAt: string,
-  extra: Partial<ProductSummary> = {},
-): ProductSummary => ({ product: slug, displayName, description, platforms, latest, updatedAt, ...extra })
+  extra: Partial<MockProduct> = {},
+): MockProduct => ({ product: slug, displayName, description, platforms, latest, updatedAt, ...extra })
 
-const summaries: ProductSummary[] = [
-  product('sonarbridge', 'SonarBridge', 'Pont entre SonarQube et les outils internes.', [linux(3), windows, darwin], 'v1.4.2', '2026-10-10', { keywords: ['sonar', 'cli'] }),
-  product('ci-bridge-vcs-gitlab', 'VCS GitLab Plugin', 'Publie les rapports SonarQube dans les merge requests GitLab.', [linux(3), windows, darwin], 'v2.10.3', '2026-10-18', { keywords: ['sonar', 'gitlab', 'plugin'] }),
-  product('ci-bridge-vcs-github', 'VCS GitHub Plugin', 'Publie les rapports SonarQube dans les pull requests GitHub.', [linux(3), windows, darwin], 'v1.2.3', '2026-10-12', { keywords: ['sonar', 'github', 'plugin'] }),
-  product('billing-agent', 'Billing Agent', 'Agent de collecte de la facturation interne.', [linux(2)], 'v0.9.4', '2026-10-08'),
-  product('db-migrations', 'DB Migrations', 'Scripts de migration Liquibase des bases applicatives.', [files], 'v1.0.0', '2026-10-02', { keywords: ['liquibase', 'sql'] }),
+const summaries: MockProduct[] = [
+  product('sonarbridge', 'SonarBridge', 'Pont entre SonarQube et les outils internes.', [linux(3), windows, darwin], 'v1.4.2', '2026-10-10', { keywords: ['sonar', 'cli'], team: 'qualite' }),
+  product('ci-bridge-vcs-gitlab', 'VCS GitLab Plugin', 'Publie les rapports SonarQube dans les merge requests GitLab.', [linux(3), windows, darwin], 'v2.10.3', '2026-10-18', { keywords: ['sonar', 'gitlab', 'plugin'], team: 'qualite', license: 'Apache-2.0' }),
+  product('ci-bridge-vcs-github', 'VCS GitHub Plugin', 'Publie les rapports SonarQube dans les pull requests GitHub.', [linux(3), windows, darwin], 'v1.2.3', '2026-10-12', { keywords: ['sonar', 'github', 'plugin'], team: 'qualite', license: 'Apache-2.0' }),
+  product('billing-agent', 'Billing Agent', 'Agent de collecte de la facturation interne.', [linux(2)], 'v0.9.4', '2026-10-08', { team: 'facturation' }),
+  product('db-migrations', 'DB Migrations', 'Scripts de migration Liquibase des bases applicatives.', [files], 'v1.0.0', '2026-10-02', { keywords: ['liquibase', 'sql'], team: 'facturation' }),
   product('security-policies', 'Security Policies', 'Politiques de sécurité Rego appliquées en CI.', [files], 'v3.1.0', '2026-09-29', { keywords: ['rego', 'opa'] }),
   product('legacy-reporter', 'Legacy Reporter', 'Remplacé par SonarBridge.', [linux(1), windows], 'v0.4.1', '2026-03-14', { deprecated: true }),
   product('platform-cli', 'platform-cli', '', [linux(2), darwin], 'v0.2.0', '2026-09-20'),
   product('backup-operator', 'Backup Operator', 'Sauvegarde planifiée des volumes persistants Kubernetes.', [linux(2)], 'v1.1.0', '2026-09-15', { keywords: ['kubernetes', 'backup'] }),
   product('helm-charts', 'Helm Charts', 'Charts Helm des microservices de la plateforme.', [files], 'v4.2.0', '2026-09-11', { keywords: ['helm', 'kubernetes'] }),
   product('platform-ci-templates', 'CI Templates', 'Gabarits GitLab CI partagés par les équipes.', [files], 'v2.0.1', '2026-09-04', { keywords: ['gitlab', 'ci'] }),
+  product('sandbox-tool', 'Sandbox Tool', 'Outil en cours d’évaluation, aucune version désignée comme dernière.', [linux(1)], null, '2026-08-31'),
   product('observability-agent', 'Observability Agent', 'Collecteur de métriques et de traces OpenTelemetry.', [linux(3), windows], 'v0.7.0', '2026-08-30', { keywords: ['otel', 'metrics'] }),
 ]
 
@@ -117,10 +148,14 @@ function makeArtifact(slug: string, version: string, name: string, format: strin
   }
 }
 
-function buildArtifacts(p: ProductSummary, version: string): Artifact[] {
+function buildArtifacts(p: MockProduct, version: string): Artifact[] {
   const v = version.replace(/^v/, '')
   const list: Artifact[] = []
   let n = 0
+  // INSTALL.md is published from v1.1 on, to show a version without it.
+  if (p.product === 'sonarbridge' && !/^v1\.0\./.test(version)) {
+    list.push({ ...makeArtifact(p.product, version, 'INSTALL.md', 'md', null, null, n++), mediaType: 'text/markdown', size: 812, sbom: null })
+  }
   for (const platform of p.platforms ?? []) {
     if (platform.archs.length === 0) {
       list.push(makeArtifact(p.product, version, `${p.product}_${v}.tar.gz`, 'tar.gz', null, null, n++))
@@ -137,8 +172,8 @@ function buildArtifacts(p: ProductSummary, version: string): Artifact[] {
   return list
 }
 
-function versionList(p: ProductSummary): VersionEntry[] {
-  const [a, b, c] = (p.latest ?? 'v0.0.0').slice(1).split('.').map(Number)
+function versionList(p: MockProduct): VersionEntry[] {
+  const [a, b, c] = (p.latest ?? 'v0.1.0').slice(1).split('.').map(Number)
   const tags = [`v${a}.${b}.${c}`]
   for (let i = 1; i < 6; i++) tags.push(`v${a}.${Math.max(b - i * 2, 0)}.${i + 1}`)
   const unique = [...new Set(tags)]
@@ -148,7 +183,7 @@ function versionList(p: ProductSummary): VersionEntry[] {
     publishedAt: new Date(Date.parse(p.updatedAt + 'T10:00:00Z') - i * 16 * 86400000).toISOString().replace('.000', ''),
     prerelease: false,
     securityUpdates: notePool[i % notePool.length].some((c) => c.kind === 'security'),
-    deprecated: Boolean(p.deprecated) && i === unique.length - 1,
+    deprecated: Boolean(p.deprecated) && (i === 0 || i === unique.length - 1),
   }))
   if (p.product === 'ci-bridge-vcs-gitlab') {
     entries.unshift({ version: 'v2.11.0-rc.1', tag: 'v2.11.0-rc.1', publishedAt: '2026-10-19T09:30:00Z', prerelease: true, securityUpdates: false, deprecated: false })
@@ -156,40 +191,42 @@ function versionList(p: ProductSummary): VersionEntry[] {
   return entries
 }
 
-function readme(p: ProductSummary): string {
-  const hasBinary = (p.platforms ?? []).some((pl) => pl.os === 'linux')
-  const install = hasBinary
-    ? `Téléchargez l’archive correspondant à votre plateforme depuis l’onglet Artefacts, puis extrayez-la :
+/** The three forms of `install`: a file reference, Markdown, or plain commands. */
+function installField(p: MockProduct): string {
+  if (p.product === 'sonarbridge') return 'file:INSTALL.md'
+  if (p.product === 'billing-agent') return 'file:missing-install.md'
+  if (p.product === 'db-migrations')
+    return '## Appliquer les migrations\n\n1. Téléchargez l’archive depuis l’onglet Artefacts.\n2. Lancez Liquibase :\n\n```bash\nliquibase update --changelog-file=changelog.xml\n```\n\nVoir [la documentation Liquibase](https://docs.liquibase.com).'
+  if (p.platforms.some((pl) => pl.os === 'linux'))
+    return `curl -fsSLO https://registry.corp.example/${p.product}/artifacts/${p.latest}/files/${p.product}_Linux_amd64.tar.gz\ntar xzf ${p.product}_Linux_amd64.tar.gz`
+  return ''
+}
+
+function installMarkdown(product: string, version: string): string {
+  return `# Installer ${product} ${version}
+
+## Linux et macOS
 
 \`\`\`bash
-tar xzf ${p.product}_Linux_amd64.tar.gz
-sudo install -m 0755 ${p.product} /usr/local/bin/${p.product}
-\`\`\``
-    : 'Les fichiers sont à récupérer depuis l’onglet Artefacts et à copier dans le dépôt ou le répertoire cible.'
-  return `## Présentation
-
-${p.description || 'Aucune description fournie.'}
-
-## Installation
-
-${install}
-
-## Prérequis
-
-- Accès réseau au registry
-- ${hasBinary ? 'Droits d’écriture dans `/usr/local/bin`' : 'Droits d’écriture sur le répertoire cible'}
-
-## Configuration
-
-\`\`\`yaml
-registry:
-  url: https://registry.corp.example
-  product: ${p.product}
+tar xzf ${product}_Linux_amd64.tar.gz
+sudo install -m 0755 ${product} /usr/local/bin/${product}
 \`\`\`
+
+## Windows
+
+Extrayez l’archive \`.zip\`, puis ajoutez le dossier au \`PATH\`.
+
+## Vérifier
+
+| Commande | Résultat attendu |
+| --- | --- |
+| \`${product} --version\` | la version installée |
+
+Un lien piégé ne s’ouvre pas : [cliquez ici](javascript:alert(1)).
 `
 }
 
-function findProduct(slug: string): ProductSummary {
+function findProduct(slug: string): MockProduct {
   const found = summaries.find((p) => p.product === slug)
   if (!found) throw new NotFoundError(slug)
   return found
@@ -201,11 +238,76 @@ function checkAvailable() {
   if (localStorage.getItem('lr-simulate') === 'down') throw new RegistryUnavailableError('/api/products')
 }
 
+/** The current version: the latest one, else the highest (here: the most recent). */
+function current(p: MockProduct): VersionEntry | undefined {
+  const versions = versionList(p)
+  return versions.find((v) => v.version === p.latest) ?? versions[0]
+}
+
+function toItem(p: MockProduct): SearchItem {
+  const { license, keywords, labels } = card(p)
+  const { product, displayName, description, latest, updatedAt } = p
+  return { product, displayName, description, latest, updatedAt, keywords, labels, license, deprecated: Boolean(current(p)?.deprecated) }
+}
+
+const searchParams = ['q', 'keyword', 'label', 'owner', 'license', 'deprecated', 'prerelease', 'updatedSince', 'sort', 'limit', 'cursor']
+
+/** Same rules as the server (spec 7.1), with an offset as cursor. */
+function search(params: URLSearchParams): SearchPage {
+  const invalid = [...new Set([...params.keys()].filter((k) => !searchParams.includes(k)))]
+  const limit = Number(params.get('limit') ?? 25)
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) invalid.push('limit')
+  const sort = params.get('sort') ?? 'product'
+  const sortKey = sort.replace(/^-/, '') as 'product' | 'displayName' | 'updatedAt'
+  if (!['product', 'displayName', 'updatedAt'].includes(sortKey)) invalid.push('sort')
+  for (const k of ['deprecated', 'prerelease']) if (params.has(k) && !['true', 'false'].includes(params.get(k)!)) invalid.push(k)
+  const labels = params.getAll('label')
+  if (labels.some((l) => !/^[^=]+=.*$/.test(l))) invalid.push('label')
+  const since = params.get('updatedSince')
+  if (since && !/^\d{4}-\d{2}-\d{2}$/.test(since)) invalid.push('updatedSince')
+  if (invalid.length) throw new BadRequestError(`invalid parameters: ${invalid.join(', ')}`)
+
+  const lower = (v: string) => v.toLowerCase()
+  const q = lower(params.get('q') ?? '')
+  const owner = lower(params.get('owner') ?? '')
+  const license = lower(params.get('license') ?? '')
+  const matches = summaries.filter((p) => {
+    const item = toItem(p)
+    const owners = card(p).owners
+    const entry = current(p)
+    return (
+      (!q || [p.product, p.displayName, p.description, ...item.keywords].some((v) => lower(v).includes(q))) &&
+      params.getAll('keyword').every((k) => item.keywords.some((x) => lower(x) === lower(k))) &&
+      labels.every((l) => {
+        const [key, ...rest] = l.split('=')
+        return item.labels[key] === rest.join('=')
+      }) &&
+      (!owner || owners.some((o) => lower(o.name).includes(owner) || lower(o.email ?? '') === owner)) &&
+      (!license || lower(item.license) === license) &&
+      (!params.has('deprecated') || String(item.deprecated) === params.get('deprecated')) &&
+      (!params.has('prerelease') || String(Boolean(entry?.prerelease)) === params.get('prerelease')) &&
+      (!since || p.updatedAt.slice(0, 10) >= since)
+    )
+  })
+  const direction = sort.startsWith('-') ? -1 : 1
+  matches.sort((a, b) => direction * a[sortKey].localeCompare(b[sortKey]) || a.product.localeCompare(b.product))
+  const offset = Number(params.get('cursor') ?? 0)
+  const page = matches.slice(offset, offset + limit)
+  const next = offset + limit < matches.length ? String(offset + limit) : null
+  return { apiVersion: 'local-registry/v1', items: page.map(toItem), total: matches.length, limit, next }
+}
+
 export const mockClient: RegistryClient = {
   async listProducts() {
     await wait()
     checkAvailable()
-    return summaries
+    return summaries.map(({ product, displayName, description, latest, updatedAt }) => ({ product, displayName, description, latest, updatedAt }))
+  },
+
+  async searchProducts(params) {
+    await wait()
+    checkAvailable()
+    return search(params)
   },
 
   async getIndex(slug) {
@@ -217,16 +319,12 @@ export const mockClient: RegistryClient = {
       product: p.product,
       displayName: p.displayName,
       description: p.description,
-      license: 'Proprietary',
-      owners: [{ name: 'Équipe Plateforme', email: 'platform@corp.example' }],
+      ...card(p),
       links: [
         { name: 'Code source', url: `https://git.corp.example/platform/${p.product}` },
         { name: 'Documentation', url: `https://docs.corp.example/${p.product}` },
       ],
-      keywords: p.keywords ?? [],
-      labels: { domaine: 'plateforme', 'centre-de-coût': '4512' },
-      install: '',
-      readme: readme(p),
+      install: installField(p),
       latest: p.latest,
       updatedAt: p.updatedAt,
       versions: versionList(p),
@@ -240,11 +338,13 @@ export const mockClient: RegistryClient = {
     const p = findProduct(slug)
     const versions = versionList(p)
     const wanted = version === 'latest' ? p.latest : version
+    if (!wanted) throw new NotFoundError(`${slug}@latest`)
     const position = versions.findIndex((v) => v.version === wanted)
     if (position < 0) throw new NotFoundError(`${slug}@${version}`)
     const entry = versions[position]
     const notesIndex = Math.max(versions.findIndex((v) => !v.prerelease && v.version === entry.version), 0)
     const release: Release = {
+      apiVersion: 'local-registry/v1',
       product: p.product,
       displayName: p.displayName,
       version: entry.version,
@@ -267,5 +367,14 @@ export const mockClient: RegistryClient = {
       },
     }
     return release
+  },
+
+  async getText(url) {
+    await wait()
+    checkAvailable()
+    const file = url.split('/').pop() ?? ''
+    if (file !== 'INSTALL.md') throw new NotFoundError(url)
+    const [, product, , version] = url.split('/')
+    return installMarkdown(product, version)
   },
 }

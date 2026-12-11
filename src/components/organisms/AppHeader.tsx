@@ -4,6 +4,7 @@ import { useI18n } from '@/i18n'
 import { locales, type Locale } from '@/i18n'
 import { useTheme } from '@/hooks/useTheme'
 import { Button } from '../atoms/Button'
+import { GithubIcon } from '../atoms/GithubIcon'
 
 export function AppHeader() {
   const { dark, toggle } = useTheme()
@@ -15,13 +16,13 @@ export function AppHeader() {
         <Link to="/" className="flex items-center gap-2.5">
           <img src="/logo-light.svg" alt="" className="size-7 dark:hidden" />
           <img src="/logo-dark.svg" alt="" className="hidden size-7 dark:block" />
-          <span className="text-[15px] font-semibold tracking-tight">Local Registry</span>
+          <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight">Local Registry</span>
         </Link>
-        <nav className="ml-8 mr-auto flex items-center gap-1" aria-label={t('nav.links')}>
+        <span className="mr-auto sm:hidden" />
+        <nav className="ml-8 mr-auto hidden items-center gap-1 sm:flex" aria-label={t('nav.links')}>
           {[
             [t('nav.docs'), links.docs],
             [t('nav.api'), links.api],
-            [t('nav.github'), links.github],
           ].map(([label, href]) => (
             <a
               key={label}
@@ -49,6 +50,16 @@ export function AppHeader() {
             </button>
           ))}
         </div>
+        <a
+          href={links.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t('nav.github')}
+          title={t('nav.github')}
+          className="grid size-9 place-items-center rounded text-muted hover:bg-surface-2 hover:text-ink"
+        >
+          <GithubIcon />
+        </a>
         <Button
           variant="ghost"
           iconOnly

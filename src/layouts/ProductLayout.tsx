@@ -20,7 +20,7 @@ export function ProductLayout() {
     <Async
       state={state}
       retry={retry}
-      resource={t('product.resource', { slug })}
+      notFound={t('error.notFound.product', { slug })}
       fallback={
         <div className="mx-auto max-w-6xl space-y-4 px-4 py-6">
           <Skeleton className="h-16" />

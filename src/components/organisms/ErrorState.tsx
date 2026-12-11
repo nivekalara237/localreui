@@ -3,15 +3,13 @@ import { useI18n } from '@/i18n'
 import { LinkButton, Button } from '../atoms/Button'
 import { StatePanel } from '../molecules/StatePanel'
 
-export function NotFoundState({ resource }: { resource?: string }) {
+export function NotFoundState({ message }: { message?: string }) {
   const { t } = useI18n()
   return (
     <StatePanel
       code="404"
       title={t('error.notFound.title')}
-      description={
-        resource ? t('error.notFound.resource', { resource }) : t('error.notFound.default')
-      }
+      description={message ?? t('error.notFound.default')}
       actions={
         <LinkButton to="/" variant="solid" icon="arrowLeft">
           {t('error.notFound.back')}
@@ -26,26 +24,34 @@ interface UnavailableStateProps {
   onRetry?: () => void
 }
 
+/**
+ * §6: a 5xx answer ("does not respond correctly") or no answer at all ("cannot reach").
+ * The server gives no detail for a 5xx, so none is made up: only the status and the address, for support.
+ */
 export function UnavailableState({ error, onRetry }: UnavailableStateProps) {
   const { t } = useI18n()
   const reason = error instanceof RegistryUnavailableError ? error : undefined
+  const answered = Boolean(reason?.status)
   return (
     <StatePanel
-      code="503"
-      title={t('error.unavailable.title')}
-      description={t('error.unavailable.description')}
+      code={reason?.status ? String(reason.status) : undefined}
+      title={answered ? t('error.server.title') : t('error.network.title')}
+      description={answered ? t('error.server.description') : t('error.network.description')}
       details={
         reason && (
-          <dl className="grid grid-cols-[110px_1fr] gap-y-1.5 border border-line bg-surface px-4 py-3 text-xs">
-            <dt className="text-subtle">{t('error.unavailable.endpoint')}</dt>
-            <dd className="font-mono">{reason.endpoint}</dd>
-            <dt className="text-subtle">{t('error.unavailable.detail')}</dt>
-            <dd>
-              {reason.status
-                ? t('error.unavailable.status', { status: reason.status })
-                : t('error.unavailable.noResponse')}
-            </dd>
-          </dl>
+          <details className="border border-line bg-surface px-4 py-2 text-xs">
+            <summary className="cursor-pointer text-muted">{t('error.technical')}</summary>
+            <dl className="mt-2 grid grid-cols-[110px_1fr] gap-y-1.5">
+              <dt className="text-subtle">{t('error.unavailable.endpoint')}</dt>
+              <dd className="break-all font-mono">{reason.endpoint}</dd>
+              <dt className="text-subtle">{t('error.unavailable.detail')}</dt>
+              <dd>
+                {reason.status
+                  ? t('error.unavailable.status', { status: reason.status })
+                  : t('error.unavailable.noResponse')}
+              </dd>
+            </dl>
+          </details>
         )
       }
       actions={
@@ -55,9 +61,9 @@ export function UnavailableState({ error, onRetry }: UnavailableStateProps) {
               {t('common.retry')}
             </Button>
           ) : (
-            <LinkButton to="/" variant="solid" icon="refresh">
+            <Button variant="solid" icon="refresh" onClick={() => window.location.reload()}>
               {t('common.retry')}
-            </LinkButton>
+            </Button>
           )}
           <LinkButton to="/">{t('catalog.title')}</LinkButton>
         </>
@@ -66,7 +72,8 @@ export function UnavailableState({ error, onRetry }: UnavailableStateProps) {
   )
 }
 
-export function ErrorState({ error, onRetry, resource }: { error: unknown; onRetry?: () => void; resource?: string }) {
-  if (error instanceof NotFoundError) return <NotFoundState resource={resource ?? error.resource} />
+/** `notFound`: the §6 message for the missing resource (product or version). */
+export function ErrorState({ error, onRetry, notFound }: { error: unknown; onRetry?: () => void; notFound?: string }) {
+  if (error instanceof NotFoundError) return <NotFoundState message={notFound} />
   return <UnavailableState error={error} onRetry={onRetry} />
 }

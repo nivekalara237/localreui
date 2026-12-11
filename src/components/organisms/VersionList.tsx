@@ -3,6 +3,7 @@ import { useI18n } from '@/i18n'
 import { List } from '../atoms/List'
 import { Panel } from '../molecules/Panel'
 import { VersionItem } from '../molecules/VersionItem'
+import { versionPath } from './ReleaseHeader'
 
 export function VersionList({ index, limit }: { index: ProductIndex; limit?: number }) {
   const { t } = useI18n()
@@ -15,7 +16,7 @@ export function VersionList({ index, limit }: { index: ProductIndex; limit?: num
             <VersionItem
               entry={v}
               latest={v.version === index.latest}
-              to={`/products/${index.product}/notes?v=${encodeURIComponent(v.version)}`}
+              to={versionPath(index.product, v.version)}
             />
           </li>
         ))}

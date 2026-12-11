@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Release } from '@/api/types'
+import { absoluteUrl, resolveUrl } from '@/config'
 import { useI18n } from '@/i18n'
 import { AnchorButton } from '../atoms/Button'
 import { OsIcon } from '../atoms/OsIcon'
@@ -49,9 +50,19 @@ export function ArtifactTable({ release }: { release: Release }) {
         <Panel title={t('artifacts.checksums')}>
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <span className="truncate font-mono text-[13px]">{release.checksums.name}</span>
-            <span className="flex items-center gap-2">
-              <CopyButton text={release.checksums.url} label={t('artifacts.copyUrl')} />
-              <AnchorButton size="sm" icon="download" href={release.checksums.url} download>
+            <span className="flex flex-wrap items-center gap-2">
+              {release.checksums.signature && (
+                <a href={resolveUrl(release.checksums.signature)} download className="text-xs text-subtle underline underline-offset-2 hover:text-ink">
+                  {t('artifacts.signature')}
+                </a>
+              )}
+              {release.checksums.certificate && (
+                <a href={resolveUrl(release.checksums.certificate)} download className="text-xs text-subtle underline underline-offset-2 hover:text-ink">
+                  {t('artifacts.certificate')}
+                </a>
+              )}
+              <CopyButton text={absoluteUrl(release.checksums.url)} label={t('artifacts.copyUrl')} />
+              <AnchorButton size="sm" icon="download" href={resolveUrl(release.checksums.url)} download>
                 {t('common.download')}
               </AnchorButton>
             </span>

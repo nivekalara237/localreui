@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { formatDate, formatSize, osLabel } from '@/lib/format'
+import { formatBytes, formatDate, formatDateTime, formatSize, osLabel } from '@/lib/format'
 import { en, type MessageKey } from './messages/en'
 import { fr } from './messages/fr'
 
@@ -34,7 +34,9 @@ function createI18n(locale: Locale, setLocale: (locale: Locale) => void) {
     plural: (one: MessageKey, other: MessageKey, count: number) =>
       t(plurals.select(count) === 'one' ? one : other, { count }),
     formatDate: (iso: string) => formatDate(iso, locale),
+    formatDateTime: (iso: string) => formatDateTime(iso, locale),
     formatSize: (bytes: number) => formatSize(bytes, locale),
+    formatBytes: (bytes: number) => formatBytes(bytes, locale),
     osLabel: (os: string | null) => osLabel(os, t),
   }
 }

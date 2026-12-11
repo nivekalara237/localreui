@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { Artifact } from '@/api/types'
+import { resolveUrl } from '@/config'
 import { buildSteps } from '@/lib/commands'
-import { useI18n } from '@/i18n'
+import { useI18n, type MessageKey } from '@/i18n'
 import { AnchorButton, Button } from '../atoms/Button'
 import { Chip } from '../atoms/Chip'
 import { Icon } from '../atoms/Icon'
@@ -9,13 +10,23 @@ import { OsIcon } from '../atoms/OsIcon'
 import { CodeBlock } from './CodeBlock'
 import { CopyButton } from './CopyButton'
 
+/** SBOM, signature and certificate of a file, when published. */
+function attachments(a: Artifact): [MessageKey, string][] {
+  const list: [MessageKey, string | null][] = [
+    ['artifacts.sbom', a.sbom],
+    ['artifacts.signature', a.signature],
+    ['artifacts.certificate', a.certificate],
+  ]
+  return list.filter((e): e is [MessageKey, string] => Boolean(e[1]))
+}
+
 interface ArtifactItemProps {
   product: string
   artifact: Artifact
 }
 
 export function ArtifactItem({ product, artifact: a }: ArtifactItemProps) {
-  const { t, formatSize, osLabel } = useI18n()
+  const { t, formatSize, formatBytes, osLabel } = useI18n()
   const [open, setOpen] = useState(false)
   const panelId = `curl-${a.name}`
 
@@ -30,7 +41,12 @@ export function ArtifactItem({ product, artifact: a }: ArtifactItemProps) {
             {a.arch && <Chip mono>{a.arch}</Chip>}
             {a.format && <Chip>{a.format}</Chip>}
             {a.variant && <Chip>{a.variant}</Chip>}
-            <span>{formatSize(a.size)}</span>
+            <span title={formatBytes(a.size)}>{formatSize(a.size)}</span>
+            {attachments(a).map(([key, url]) => (
+              <a key={key} href={resolveUrl(url)} className="underline underline-offset-2 hover:text-ink" download>
+                {t(key)}
+              </a>
+            ))}
           </div>
         </div>
         <div className="hidden items-center gap-1 lg:flex">
@@ -48,7 +64,7 @@ export function ArtifactItem({ product, artifact: a }: ArtifactItemProps) {
             CURL
             <Icon name="chevronDown" size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
           </Button>
-          <AnchorButton size="sm" variant="solid" icon="download" href={a.url} download>
+          <AnchorButton size="sm" variant="solid" icon="download" href={resolveUrl(a.url)} download>
             {t('common.download')}
           </AnchorButton>
         </div>

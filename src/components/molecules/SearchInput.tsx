@@ -14,7 +14,7 @@ export function SearchInput({ value, onChange, className = '', ...rest }: Search
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-full rounded border border-line-strong bg-surface pl-9 pr-3 text-sm outline-none placeholder:text-subtle focus:border-secondary focus:ring-2 focus:ring-secondary/30"
+        className="h-9 w-full rounded border border-line-strong bg-surface pl-9 pr-3 text-sm outline-none placeholder:text-subtle focus:border-focus focus:ring-2 focus:ring-focus/30"
         {...rest}
       />
     </div>
