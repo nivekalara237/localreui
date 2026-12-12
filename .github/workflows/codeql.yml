@@ -1,7 +1,7 @@
 name: CodeQL
 
 on:
-  # Every Monday at 06:00 UTC. Scheduled runs use the default branch: main.
+  # Every Monday at 06:00 UTC. Scheduled runs use the default branch: master.
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
@@ -12,7 +12,7 @@ permissions:
 jobs:
   analyze:
     name: CodeQL (${{ matrix.language }})
-    # Only main is analysed, also when started by hand.
+    # Only master is analysed, also when started by hand.
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 30

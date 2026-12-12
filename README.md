@@ -1,7 +1,7 @@
 # localreui
 
-[![Build](https://github.com/nivekalara237/localreui/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/nivekalara237/localreui/actions/workflows/build.yml)
-[![CodeQL](https://github.com/nivekalara237/localreui/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nivekalara237/localreui/actions/workflows/codeql.yml)
+[![Build](https://github.com/nivekalara237/localreui/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/nivekalara237/localreui/actions/workflows/build.yml)
+[![CodeQL](https://github.com/nivekalara237/localreui/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/nivekalara237/localreui/actions/workflows/codeql.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Node 26 LTS](https://img.shields.io/badge/node-26%20LTS-339933.svg?logo=node.js&logoColor=white)](.nvmrc)
 

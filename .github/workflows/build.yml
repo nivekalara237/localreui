@@ -1,9 +1,11 @@
 name: Build UI Local Registry
 
+# One run per commit, on every branch. No `pull_request` trigger: a commit pushed to a branch with
+# an open pull request would run twice. The push run's checks show in the pull request anyway,
+# since checks belong to the commit.
 on:
   push:
     branches: ['**']
-  pull_request:
   workflow_call:
   workflow_dispatch:
 
@@ -11,6 +13,7 @@ on:
 permissions:
   contents: read
 
+# One group per branch: a new commit cancels the run still going on the same branch.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
