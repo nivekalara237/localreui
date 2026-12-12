@@ -1,0 +1,19 @@
+localreui — web interface of Local Registry
+Copyright 2026 Kevin Lactio Kemta
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles the following third-party software, distributed under
+their own licenses:
+
+- React, React DOM (MIT) — Copyright (c) Meta Platforms, Inc. and affiliates.
+- React Router (MIT) — Copyright (c) React Training LLC 2015-2019,
+  Remix Software Inc. 2020-2021, Shopify Inc. 2022-2023.
+- react-markdown (MIT) — Copyright (c) Espen Hovlandsdal.
+- remark-gfm, lowlight, hast-util-to-jsx-runtime (MIT) — Copyright (c) Titus Wormer.
+- highlight.js (BSD-3-Clause) — Copyright (c) 2006, Ivan Sagalaev.
+- IBM Plex Sans and IBM Plex Mono fonts (SIL Open Font License 1.1)
+  — Copyright 2017-2019 IBM Corp., packaged by Fontsource.
+
+The full license texts of these components and of their dependencies are in
+THIRD-PARTY-LICENSES, generated at build time (scripts/third-party-licenses.mjs).

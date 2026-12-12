@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useI18n } from '@/i18n'
-import { chipClass } from '../atoms/Chip'
+import { chipClass } from '../atoms/chipClass'
 import { Icon } from '../atoms/Icon'
 import { inputClass } from './Field'
 

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import type { ProductIndex } from '@/api/types'
 import { useI18n } from '@/i18n'
 import { Notice } from '../molecules/Notice'
-import { versionPath } from './ReleaseHeader'
+import { versionPath } from '@/lib/paths'
 
 interface Flags {
   version: string

@@ -65,7 +65,7 @@ export function Field({ id, label, hint, error, children }: FieldProps) {
       </div>
       {children}
       {error && (
-        <p id={`${id}-msg`} className="text-xs text-ink" role="alert">
+        <p id={`${id}-msg`} className="text-xs text-red-ink" role="alert">
           {error}
         </p>
       )}

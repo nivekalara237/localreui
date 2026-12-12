@@ -2,7 +2,7 @@ import { LatestPanel } from '@/components/organisms/LatestPanel'
 import { ProductAside } from '@/components/organisms/ProductAside'
 import { VersionList } from '@/components/organisms/VersionList'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { useProduct } from '@/layouts/ProductLayout'
+import { useProduct } from '@/layouts/useProduct'
 
 export function OverviewPage() {
   const index = useProduct()

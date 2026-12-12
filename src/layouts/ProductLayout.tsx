@@ -1,15 +1,10 @@
-import { Outlet, useOutletContext, useParams } from 'react-router-dom'
+import { Outlet, useParams } from 'react-router-dom'
 import { registry } from '@/api/client'
-import type { ProductIndex } from '@/api/types'
 import { useAsync } from '@/hooks/useAsync'
 import { useI18n } from '@/i18n'
 import { Skeleton } from '@/components/atoms/Skeleton'
 import { Async } from '@/components/organisms/Async'
 import { ProductHeader } from '@/components/organisms/ProductHeader'
-
-export function useProduct() {
-  return useOutletContext<ProductIndex>()
-}
 
 export function ProductLayout() {
   const { t } = useI18n()

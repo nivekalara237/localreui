@@ -3,7 +3,7 @@ import { useI18n } from '@/i18n'
 import { List } from '../atoms/List'
 import { Panel } from '../molecules/Panel'
 import { VersionItem } from '../molecules/VersionItem'
-import { versionPath } from './ReleaseHeader'
+import { versionPath } from '@/lib/paths'
 
 export function VersionList({ index, limit }: { index: ProductIndex; limit?: number }) {
   const { t } = useI18n()
@@ -13,11 +13,7 @@ export function VersionList({ index, limit }: { index: ProductIndex; limit?: num
       <List divided>
         {versions.map((v) => (
           <li key={v.version}>
-            <VersionItem
-              entry={v}
-              latest={v.version === index.latest}
-              to={versionPath(index.product, v.version)}
-            />
+            <VersionItem entry={v} latest={v.version === index.latest} to={versionPath(index.product, v.version)} />
           </li>
         ))}
       </List>

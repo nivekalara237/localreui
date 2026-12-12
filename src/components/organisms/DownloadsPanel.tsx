@@ -36,10 +36,7 @@ export function DownloadsPanel({ index }: { index: ProductIndex }) {
   const warning = entry?.deprecated ? t('downloads.deprecated') : entry?.prerelease ? t('downloads.prerelease') : null
 
   return (
-    <Panel
-      title={t('downloads.title')}
-      action={index.latest && <span className="font-mono text-xs text-subtle">{index.latest}</span>}
-    >
+    <Panel title={t('downloads.title')} action={index.latest && <span className="font-mono text-xs text-subtle">{index.latest}</span>}>
       {state.status === 'loading' && (
         <div className="space-y-2 p-4">
           <Skeleton className="h-8" />
@@ -70,7 +67,14 @@ export function DownloadsPanel({ index }: { index: ProductIndex }) {
                     <span title={formatBytes(a.size)}>{formatSize(a.size)}</span>
                   </div>
                 </div>
-                <AnchorButton size="sm" iconOnly icon="download" href={resolveUrl(a.url)} download aria-label={t('downloads.file', { name: a.name })} />
+                <AnchorButton
+                  size="sm"
+                  iconOnly
+                  icon="download"
+                  href={resolveUrl(a.url)}
+                  download
+                  aria-label={t('downloads.file', { name: a.name })}
+                />
               </li>
             ))}
           </ul>

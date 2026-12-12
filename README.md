@@ -5,10 +5,13 @@ React 19 · TypeScript · Vite · Tailwind 4 · react-router 6.
 ## Démarrage
 
 ```bash
+nvm use            # Node 26 LTS (.nvmrc)
 npm install
 npm run dev        # http://localhost:5173
 npm run typecheck
 npm run build
+npm run lint           # ESLint, zéro avertissement toléré
+npm run format:check   # Prettier (npm run format pour corriger)
 ```
 
 ## Configuration
@@ -21,8 +24,19 @@ Copier `.env.example` en `.env`.
 | `REGISTRY_URL` | Serveur de dev uniquement : cible du proxy `/api` → registre. Jamais exposée au navigateur. | `http://localhost:8077` |
 | `VITE_API_BASE` | Base de l'API côté navigateur | `/api` |
 | `VITE_PUBLIC_URL` | Origine publique du registre, pour les URL absolues des commandes copiées | origine courante + `VITE_API_BASE` |
+| `VITE_ENABLE_PUBLISH` | `true` : affiche l'assistant de publication (`/publish`) et le bouton « Publier » de l'en-tête | `false` |
+| `VITE_BASE_PATH` | Préfixe de l'interface : pages, fichiers et liens sont servis sous `/<préfixe>/` (`/` pour la racine) | `ui` |
 
 Exemple : `REGISTRY_URL=http://hôte:port npm run dev`.
+
+**Préfixe `/ui/`.** L'interface vit sous `/ui/` (`http://localhost:5173/ui/products/bridge`) ; l'API reste sous `/api`. En production, le serveur web doit renvoyer `dist/index.html` pour toute adresse sous `/ui/` (application monopage) et servir `dist/assets/` sous `/ui/assets/`. Exemple nginx :
+
+```nginx
+location /ui/ {
+  alias /srv/localreui/dist/;
+  try_files $uri $uri/ /ui/index.html;
+}
+```
 
 Le registre n'envoie pas d'en-têtes CORS : le navigateur passe toujours par `/api`. En production, servir l'interface et l'API sur la même origine (reverse proxy qui retire le préfixe `/api`), ou activer CORS côté registre et mettre l'origine du registre dans `VITE_API_BASE`.
 
@@ -90,3 +104,40 @@ src/i18n/
 Ajouter une langue : créer `messages/xx.ts` (type `Messages`), l'ajouter à `locales` dans `I18nProvider.tsx`, et ses unités dans `lib/format.ts`.
 
 Le contenu fourni par le registre (descriptions, notes de version, instructions d’installation) n'est pas traduit par l'interface.
+
+## Publication (interfaces seulement)
+
+`/publish` (avec `VITE_ENABLE_PUBLISH=true`) : assistant en 4 étapes — produit et version, fiche produit (`registry.yaml` généré depuis un formulaire ou fichier fourni), fichiers, relecture. **Aucune requête d'écriture n'est envoyée** : l'envoi et la publication sont simulés (`src/publish/simulation.ts`), et la relecture affiche les requêtes qu'une vraie publication enverrait.
+
+- Les contrôles du serveur sont refaits avant l'envoi : noms (`[A-Za-z0-9._-]`), fichiers réservés, version déjà publiée, limites de `registry.yaml`, un seul fichier de sommes de contrôle et son contenu comparé aux sha256 calculés dans le navigateur (jusqu'à 512 Mio par fichier).
+- Le token d'envoi est gardé dans un état React (`src/publish/token.tsx`) : jamais dans l'URL, le stockage du navigateur ni les journaux ; recharger la page l'oublie.
+- Code métier : `src/publish/` (noms, fichiers, `registryYaml`, empreintes) ; écrans : `src/components/publish/`, `src/pages/PublishPage.tsx`.
+
+## Image Docker
+
+```bash
+docker build -t localreui .
+docker run -p 8080:8080 -e REGISTRY_URL=http://local-registry:8077 localreui
+# http://localhost:8080/ui/
+```
+
+nginx non privilégié (utilisateur 101, port 8080) : l'interface sous `/ui/`, l'API du registre sous `/api/` (proxy vers `REGISTRY_URL`, sans limite de taille pour les envois), `/healthz` pour les sondes. En-têtes de sécurité, dont une CSP sans script en ligne (le thème est appliqué par `public/theme.js`). Arguments de build : `VITE_BASE_PATH` (défaut `ui`), `VITE_ENABLE_PUBLISH` (défaut `false`).
+
+## CI (GitHub Actions)
+
+| Workflow | Déclencheur | Jobs |
+|---|---|---|
+| `ci.yml` | push et pull request sur `main`, manuel | Build (`tsc` + Vite), Lint (ESLint), Format check (Prettier), Trivy SCA (dépendances, secrets, mauvaises configurations du dépôt), Trivy image |
+| `codeql.yml` | chaque lundi à 06:00 UTC, manuel ; sur `main` uniquement | CodeQL `javascript-typescript` et `actions`, requêtes `security-extended` |
+
+Les scans Trivy échouent sur une faille HIGH ou CRITICAL corrigée en amont, et publient leurs résultats dans l'onglet *Security › Code scanning*. Pour reproduire en local :
+
+```bash
+trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfixed --skip-dirs node_modules,dist .
+docker build --pull -t localreui:ci . && trivy image --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed localreui:ci
+```
+
+
+## Licence
+
+[Apache License 2.0](LICENSE) — voir aussi [NOTICE](NOTICE). L'image Docker embarque `LICENSE`, `NOTICE` et `THIRD-PARTY-LICENSES` (licences de toutes les dépendances de production, générées au build par `scripts/third-party-licenses.mjs`) dans `/usr/share/licenses/localreui/`.

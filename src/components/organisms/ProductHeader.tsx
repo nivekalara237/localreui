@@ -24,7 +24,9 @@ export function ProductHeader({ index }: { index: ProductIndex }) {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-semibold">{index.displayName}</h1>
               {index.latest ? (
-                <Chip variant="solid" mono>{index.latest}</Chip>
+                <Chip variant="solid" mono>
+                  {index.latest}
+                </Chip>
               ) : (
                 <span className="text-xs text-subtle">{t('product.noLatestShort')}</span>
               )}

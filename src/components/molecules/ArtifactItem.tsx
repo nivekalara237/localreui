@@ -54,13 +54,7 @@ export function ArtifactItem({ product, artifact: a }: ArtifactItemProps) {
           <CopyButton text={`sha256:${a.sha256}`} />
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            icon="terminal"
-            aria-expanded={open}
-            aria-controls={panelId}
-            onClick={() => setOpen((v) => !v)}
-          >
+          <Button size="sm" icon="terminal" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((v) => !v)}>
             CURL
             <Icon name="chevronDown" size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
           </Button>
@@ -77,7 +71,7 @@ export function ArtifactItem({ product, artifact: a }: ArtifactItemProps) {
                 <span className="grid size-5 place-items-center border border-tertiary text-[11px]">{i + 1}</span>
                 {t(step.title)}
               </div>
-              <CodeBlock code={step.code} />
+              <CodeBlock code={step.code} language={a.os === 'windows' ? 'powershell' : 'bash'} />
             </div>
           ))}
         </div>

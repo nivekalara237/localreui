@@ -58,12 +58,7 @@ export function CatalogFilters({ criteria: c, onChange, onReset }: CatalogFilter
           />
         </Field>
         <Field id="f-owner" label={t('catalog.owner')}>
-          <TextFilter
-            id="f-owner"
-            value={c.owner}
-            onCommit={(owner) => onChange({ owner })}
-            placeholder={t('catalog.ownerPlaceholder')}
-          />
+          <TextFilter id="f-owner" value={c.owner} onCommit={(owner) => onChange({ owner })} placeholder={t('catalog.ownerPlaceholder')} />
         </Field>
         <Field id="f-license" label={t('catalog.license')}>
           <TextFilter

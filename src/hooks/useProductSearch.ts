@@ -32,7 +32,8 @@ export function useProductSearch(criteria: SearchCriteria) {
     current.current = key
     setState({ status: 'loading' })
     registry.searchProducts(apiParams(criteria, PAGE_SIZE)).then(
-      (page) => current.current === key && setState({ status: 'ready', items: page.items, total: page.total, next: page.next, more: 'idle' }),
+      (page) =>
+        current.current === key && setState({ status: 'ready', items: page.items, total: page.total, next: page.next, more: 'idle' }),
       (error) => current.current === key && setState({ status: 'error', error }),
     )
     // `key` covers every field of `criteria`.

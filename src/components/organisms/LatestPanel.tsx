@@ -5,7 +5,7 @@ import { Chip } from '../atoms/Chip'
 import { Icon } from '../atoms/Icon'
 import { EmptyState } from '../molecules/EmptyState'
 import { Panel } from '../molecules/Panel'
-import { versionPath } from './ReleaseHeader'
+import { versionPath } from '@/lib/paths'
 import { ReleaseWarnings } from './ReleaseWarnings'
 
 /** The latest version, as the publisher designated it (rule 2): never deduced from the numbers. */
