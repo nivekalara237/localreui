@@ -52,18 +52,17 @@ The interface never talks to the registry directly: it goes through the `/api` a
 
 You only need to say where the registry is, with the `REGISTRY_URL` variable:
 
-| Where | How |
-| --- | --- |
-| Locally | in `.env`: `REGISTRY_URL=http://localhost:8077` |
+| Where       | How                                                    |
+|-------------|--------------------------------------------------------|
+| Locally     | in `.env`: `REGISTRY_URL=http://localhost:8077`        |
 | With Docker | at run time: `-e REGISTRY_URL=http://my-registry:8077` |
 
 Other useful settings, all optional:
 
-| Variable | Purpose | Default |
-| --- | --- | --- |
-| `VITE_USE_MOCK` | `true` to use sample data, without a server | `false` |
-| `VITE_BASE_PATH` | Prefix of the interface addresses | `ui` |
-| `VITE_ENABLE_PUBLISH` | `true` to show the "Publish a version" wizard (preview: nothing is sent to the registry yet) | `false` |
+| Variable         | Purpose                                     | Default |
+|------------------|---------------------------------------------|---------|
+| `VITE_USE_MOCK`  | `true` to use sample data, without a server | `false` |
+| `VITE_BASE_PATH` | Prefix of the interface addresses           | `ui`    |
 
 Browsing needs no account: the registry asks for a token only to publish.
 

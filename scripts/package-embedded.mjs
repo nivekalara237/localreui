@@ -17,6 +17,15 @@ for (const reserved of ['config.json', 'healthz']) {
   if (existsSync(join(dist, reserved))) throw new Error(`${dist}/${reserved} is reserved to the server`)
 }
 
+// The server serves the interface at the root of its port: every file index.html loads must exist at
+// that path in the archive. A build with another base (/ui/, the standalone image) fails here.
+const html = readFileSync(join(dist, 'index.html'), 'utf8')
+const refs = [...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map((m) => m[1]).filter((url) => !/^(?:[a-z]+:|\/\/|#)/i.test(url))
+const broken = refs.filter((url) => !url.startsWith('/') || !existsSync(join(dist, decodeURIComponent(url.split(/[?#]/)[0]))))
+if (broken.length) {
+  throw new Error(`index.html is not built for the root base (npm run build:embedded): ${broken.join(', ')}`)
+}
+
 // Apache-2.0, section 4: the license and the notices travel with the files.
 copyFileSync('LICENSE', join(dist, 'LICENSE'))
 copyFileSync('NOTICE', join(dist, 'NOTICE'))
