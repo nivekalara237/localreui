@@ -5,3 +5,5 @@ dist
 .idea
 SUGGEST-*.md
 SKILLS.md
+dist.gz
+dist.gz.sha256

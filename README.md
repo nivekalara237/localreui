@@ -1,7 +1,7 @@
 # localreui
 
-[![Build](https://github.com/nivekalara237/localreui/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/nivekalara237/localreui/actions/workflows/build.yml)
-[![CodeQL](https://github.com/nivekalara237/localreui/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nivekalara237/localreui/actions/workflows/codeql.yml)
+[![Build](https://github.com/nivekalara237/localreui/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/nivekalara237/localreui/actions/workflows/build.yml)
+[![CodeQL](https://github.com/nivekalara237/localreui/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/nivekalara237/localreui/actions/workflows/codeql.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Node 26 LTS](https://img.shields.io/badge/node-26%20LTS-339933.svg?logo=node.js&logoColor=white)](.nvmrc)
 
@@ -66,6 +66,11 @@ Other useful settings, all optional:
 | `VITE_ENABLE_PUBLISH` | `true` to show the "Publish a version" wizard (preview: nothing is sent to the registry yet) | `false` |
 
 Browsing needs no account: the registry asks for a token only to publish.
+
+### Embedded in Local Registry
+
+Local Registry can serve this interface itself, on its own port (`3000` by default), next to the API. The interface is then served at the root, and reads the address of the API from `/config.json` when it starts. Nothing to set up on this side.
+
 
 > [!NOTE]
 > **Transparency: this project was largely developed by an AI.** Much of the code, configuration and documentation was written by an AI assistant ([Claude Code](https://claude.com/claude-code), by Anthropic). The author defined the needs and the business rules, steered the work and approved each step. If you find a mistake, please open an issue.
