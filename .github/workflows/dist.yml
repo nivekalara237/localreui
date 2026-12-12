@@ -1,9 +1,12 @@
 name: Publish embedded UI
 
 # Builds dist.gz, the interface Local Registry embeds, from each commit on master that passed the
-# Build workflow (build, lint, format, Trivy), and publishes it at a stable address the server CI downloads:
-#   https://github.com/nivekalara237/localreui/releases/download/dist-master/dist.gz
-#   https://github.com/nivekalara237/localreui/releases/download/dist-master/dist.gz.sha256
+# Build workflow (build, lint, format, Trivy). Each commit gets its own tag and release,
+# localreui-<short sha>, marked Latest. The server CI downloads the latest one:
+#   https://github.com/nivekalara237/localreui/releases/latest/download/dist.gz
+#   https://github.com/nivekalara237/localreui/releases/latest/download/dist.gz.sha256
+# A given commit stays available at .../releases/download/localreui-<short sha>/dist.gz.
+# Every release is kept.
 
 # workflow_run, not push: the checks already run once per commit in build.yml; they are not repeated here.
 on:
@@ -16,10 +19,12 @@ on:
 permissions:
   contents: read
 
-# Never two publications at once: the last commit wins, an older run never overwrites it.
+# One publication at a time: a run waits for the one in progress instead of cancelling it, so a
+# release is never left half made. GitHub keeps only the newest waiting run: during a burst of
+# commits, an intermediate one may get no release.
 concurrency:
-  group: dist-master
-  cancel-in-progress: true
+  group: publish-embedded-ui
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -31,32 +36,79 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      # Create the release and replace its files.
+      # Create the tag and the release.
       contents: write
     env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: dist-master
       # The commit the Build workflow checked, not the tip of master at the time this run starts.
       SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v5
         with:
           ref: ${{ env.SHA }}
+
+      # localreui-<first 7 characters of the commit>. A fixed length: git rev-parse --short varies.
+      - name: Name the tag
+        id: tag
+        run: |
+          short="${SHA:0:7}"
+          echo "short=${short}" >> "$GITHUB_OUTPUT"
+          echo "name=localreui-${short}" >> "$GITHUB_OUTPUT"
+          # A published tag never moves: a rerun for the same commit publishes nothing.
+          if git ls-remote --exit-code --tags origin "refs/tags/localreui-${short}" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::localreui-${short} is already published: nothing to do."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-node@v5
+        if: steps.tag.outputs.exists == 'false'
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-audit --no-fund
+        if: steps.tag.outputs.exists == 'false'
       # Root base, no /api proxy: the API address comes from /config.json at startup.
       - run: npm run package:embedded
-      - name: Publish to the dist-master release
-        run: |
-          notes="Interface embedded in Local Registry, built from ${SHA}. Replaced at each commit on master."
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --notes "$notes"
-          else
-            gh release create "$TAG" --prerelease --target "$SHA" --title "Embedded UI (master)" --notes "$notes"
-          fi
-          # The tag follows the published commit.
-          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${TAG}" -f sha="$SHA" -F force=true
-          gh release upload "$TAG" dist.gz dist.gz.sha256 --clobber
+        if: steps.tag.outputs.exists == 'false'
+
+      - name: Create the tag
+        if: steps.tag.outputs.exists == 'false'
+        # Pinned by commit SHA (v7): a tag can be moved, a SHA cannot.
+        uses: mathieudutour/github-tag-action@af99e60ce8132224b8e6ebab5023449fe256ed46 # v7
+        with:
+          github_token: ${{ github.token }}
+          # A literal tag: no version computed from the commit messages.
+          tag_prefix: localreui-
+          custom_tag: ${{ steps.tag.outputs.short }}
+          commit_sha: ${{ env.SHA }}
+          # master is a release branch for the action; without it, it would tag nothing.
+          ref: refs/heads/master
+          force_update: false
+
+      - name: Create the release with dist.gz
+        if: steps.tag.outputs.exists == 'false'
+        # Pinned by commit SHA (2.11.5): a tag can be moved, a SHA cannot.
+        uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de # 2.11.5
+        with:
+          repo_token: ${{ github.token }}
+          tag: ${{ steps.tag.outputs.name }}
+          release_name: ${{ steps.tag.outputs.name }}
+          file: dist.gz*
+          file_glob: true
+          # Not a prerelease: only a full release can be Latest, the address the server downloads.
+          prerelease: false
+          make_latest: true
+          overwrite: true
+          body: |
+            Interface embedded in Local Registry, built from commit ${{ env.SHA }}.
+
+            The server downloads the latest release: https://github.com/${{ github.repository }}/releases/latest/download/dist.gz
+            
+            ### Run locally
+            
+            curl -fsSLO "https://github.com/${{ github.repository }}/releases/latest/download/dist.gz"
+            curl -fsSLO "https://github.com/${{ github.repository }}/releases/latest/download/dist.gz.sha256"
+            cat dist.gz.sha256 | sha256sum -c - ## if validated deploy
+            unzip dist.gz -d webapp && cd webapp
+            npx serve --port=3000
