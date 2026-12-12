@@ -104,9 +104,9 @@ jobs:
             Interface embedded in Local Registry, built from commit ${{ env.SHA }}.
 
             The server downloads the latest release: https://github.com/${{ github.repository }}/releases/latest/download/dist.gz
-            
+
             ### Run locally
-            
+
             curl -fsSLO "https://github.com/${{ github.repository }}/releases/latest/download/dist.gz"
             curl -fsSLO "https://github.com/${{ github.repository }}/releases/latest/download/dist.gz.sha256"
             cat dist.gz.sha256 | sha256sum -c - ## if validated deploy
