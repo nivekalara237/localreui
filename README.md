@@ -5,26 +5,26 @@
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Node 26 LTS](https://img.shields.io/badge/node-26%20LTS-339933.svg?logo=node.js&logoColor=white)](.nvmrc)
 
-L'interface web de [Local Registry](https://github.com/nivekalara237/local-registry), le registre interne où les équipes publient les versions de leurs produits.
+The web interface of [Local Registry](https://github.com/nivekalara237/local-registry), the internal registry where teams publish the versions of their products.
 
-Elle permet de :
+With it you can:
 
-- **trouver un produit** dans le catalogue, avec une recherche et des filtres (mots-clés, labels, propriétaire, licence…) ;
-- **choisir la bonne version** : la dernière version est mise en avant, et les pré-versions et versions dépréciées sont signalées ;
-- **télécharger le bon fichier** : celui qui correspond à votre système est proposé en premier, avec son empreinte et les commandes pour le vérifier ;
-- **lire les notes de version et les instructions d'installation**.
+- **find a product** in the catalog, with a search and filters (keywords, labels, owner, license…);
+- **pick the right version**: the latest version is highlighted, and pre-releases and deprecated versions are flagged;
+- **download the right file**: the one that matches your system comes first, with its checksum and the commands to verify it;
+- **read the release notes and the installation instructions**.
 
-L'interface est disponible en français et en anglais, en thème clair ou sombre.
+The interface is available in English and French, with a light and a dark theme.
 
-## Prérequis
+## Requirements
 
-- **Node.js 26 LTS** (version indiquée dans `.nvmrc`)
-- **Un serveur Local Registry** joignable, par exemple sur `http://localhost:8077`. Pour essayer sans serveur, un mode démonstration fournit des données fictives.
-- **Docker**, seulement pour lancer l'image prête à l'emploi.
+- **Node.js 26 LTS** (the version set in `.nvmrc`)
+- **A Local Registry server** you can reach, for example at `http://localhost:8077`. To try the interface without a server, a demo mode provides sample data.
+- **Docker**, only to run the ready-made image.
 
-## Installation et utilisation
+## Install and use
 
-### En local
+### Locally
 
 ```bash
 nvm use        # Node 26
@@ -33,40 +33,43 @@ cp .env.example .env
 npm run dev
 ```
 
-Ouvrez ensuite http://localhost:5173/ui/.
+Then open http://localhost:5173/ui/.
 
-Pour essayer sans serveur, mettez `VITE_USE_MOCK=true` dans `.env`.
+To try it without a server, set `VITE_USE_MOCK=true` in `.env`.
 
-### Avec Docker
+### With Docker
 
 ```bash
 docker build -t localreui .
 docker run -p 8080:8080 -e REGISTRY_URL=http://local-registry:8077 localreui
 ```
 
-Ouvrez ensuite http://localhost:8080/ui/.
+Then open http://localhost:8080/ui/.
 
-## Connexion au serveur
+## Connecting to the server
 
-L'interface ne parle jamais directement au registre : elle passe par l'adresse `/api`, qui redirige vers lui. L'interface et le registre partagent ainsi la même adresse, et le registre n'a besoin d'aucune configuration supplémentaire.
+The interface never talks to the registry directly: it goes through the `/api` address, which forwards to it. The interface and the registry thus share the same address, and the registry needs no extra setup.
 
-Il suffit d'indiquer où se trouve le registre, avec la variable `REGISTRY_URL` :
+You only need to say where the registry is, with the `REGISTRY_URL` variable:
 
-| Où | Comment |
+| Where | How |
 | --- | --- |
-| En local | dans `.env` : `REGISTRY_URL=http://localhost:8077` |
-| Avec Docker | à l'exécution : `-e REGISTRY_URL=http://mon-registre:8077` |
+| Locally | in `.env`: `REGISTRY_URL=http://localhost:8077` |
+| With Docker | at run time: `-e REGISTRY_URL=http://my-registry:8077` |
 
-Les autres réglages utiles, tous facultatifs :
+Other useful settings, all optional:
 
-| Variable | Rôle | Par défaut |
+| Variable | Purpose | Default |
 | --- | --- | --- |
-| `VITE_USE_MOCK` | `true` pour utiliser des données fictives, sans serveur | `false` |
-| `VITE_BASE_PATH` | Préfixe des adresses de l'interface | `ui` |
-| `VITE_ENABLE_PUBLISH` | `true` pour afficher l'assistant « Publier une version » (aperçu : rien n'est encore envoyé au registre) | `false` |
+| `VITE_USE_MOCK` | `true` to use sample data, without a server | `false` |
+| `VITE_BASE_PATH` | Prefix of the interface addresses | `ui` |
+| `VITE_ENABLE_PUBLISH` | `true` to show the "Publish a version" wizard (preview: nothing is sent to the registry yet) | `false` |
 
-La consultation ne demande aucun compte : le registre n'exige un token que pour publier.
+Browsing needs no account: the registry asks for a token only to publish.
 
-## Licence
+> [!NOTE]
+> **Transparency: this project was largely developed by an AI.** Much of the code, configuration and documentation was written by an AI assistant ([Claude Code](https://claude.com/claude-code), by Anthropic). The author defined the needs and the business rules, steered the work and approved each step. If you find a mistake, please open an issue.
 
-Distribué sous [licence Apache 2.0](LICENSE). Voir aussi le fichier [NOTICE](NOTICE).
+## License
+
+Distributed under the [Apache License 2.0](LICENSE). See also the [NOTICE](NOTICE) file.
