@@ -6,7 +6,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { Select } from '@/components/atoms/Select'
 import { LinkButton } from '@/components/atoms/Button'
 import { EmptyState } from '@/components/molecules/EmptyState'
-import { versionPath } from '@/components/organisms/ReleaseHeader'
+import { versionPath } from '@/lib/paths'
 import { ReleaseWarnings } from '@/components/organisms/ReleaseWarnings'
 import { Panel } from '@/components/molecules/Panel'
 import { Async } from '@/components/organisms/Async'
@@ -14,7 +14,7 @@ import { ArtifactTable } from '@/components/organisms/ArtifactTable'
 import { ListSkeleton } from '@/components/organisms/Loading'
 import { ReleaseNotes } from '@/components/organisms/ReleaseNotes'
 import { useI18n } from '@/i18n'
-import { useProduct } from '@/layouts/ProductLayout'
+import { useProduct } from '@/layouts/useProduct'
 
 interface ReleasePageProps {
   render: (release: Release) => React.ReactNode

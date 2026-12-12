@@ -1,15 +1,14 @@
 import type { Change } from '@/api/types'
 import { useI18n } from '@/i18n'
 import { EmptyState } from '../molecules/EmptyState'
-import { changeKinds, changeLabel, ChangeTag } from '../molecules/NoteItem'
+import { changeKinds, changeLabel } from '@/lib/changes'
+import { ChangeTag } from '../molecules/NoteItem'
 import { Panel } from '../molecules/Panel'
 
 /** Release notes grouped by type, security first. Descriptions are shown as plain text. */
 export function ChangeGroups({ changes }: { changes: Change[] }) {
   const { t } = useI18n()
-  const groups = changeKinds
-    .map((kind) => ({ kind, items: changes.filter((c) => c.kind === kind) }))
-    .filter((g) => g.items.length > 0)
+  const groups = changeKinds.map((kind) => ({ kind, items: changes.filter((c) => c.kind === kind) })).filter((g) => g.items.length > 0)
 
   return (
     <Panel title={t('product.notes')}>

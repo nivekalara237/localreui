@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { ProductIndex, Release } from '@/api/types'
 import { useI18n } from '@/i18n'
+import { versionPath } from '@/lib/paths'
 import { Chip } from '../atoms/Chip'
 import { Icon } from '../atoms/Icon'
 import { CopyButton } from '../molecules/CopyButton'
@@ -14,9 +15,6 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
     </div>
   )
 }
-
-export const versionPath = (product: string, version: string) =>
-  `/products/${encodeURIComponent(product)}/versions/${encodeURIComponent(version)}`
 
 export function ReleaseHeader({ release: r, index }: { release: Release; index: ProductIndex }) {
   const { t, formatDateTime } = useI18n()

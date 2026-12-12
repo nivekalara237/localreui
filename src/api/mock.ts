@@ -67,19 +67,79 @@ const product = (
 ): MockProduct => ({ product: slug, displayName, description, platforms, latest, updatedAt, ...extra })
 
 const summaries: MockProduct[] = [
-  product('sonarbridge', 'SonarBridge', 'Pont entre SonarQube et les outils internes.', [linux(3), windows, darwin], 'v1.4.2', '2026-10-10', { keywords: ['sonar', 'cli'], team: 'qualite' }),
-  product('ci-bridge-vcs-gitlab', 'VCS GitLab Plugin', 'Publie les rapports SonarQube dans les merge requests GitLab.', [linux(3), windows, darwin], 'v2.10.3', '2026-10-18', { keywords: ['sonar', 'gitlab', 'plugin'], team: 'qualite', license: 'Apache-2.0' }),
-  product('ci-bridge-vcs-github', 'VCS GitHub Plugin', 'Publie les rapports SonarQube dans les pull requests GitHub.', [linux(3), windows, darwin], 'v1.2.3', '2026-10-12', { keywords: ['sonar', 'github', 'plugin'], team: 'qualite', license: 'Apache-2.0' }),
-  product('billing-agent', 'Billing Agent', 'Agent de collecte de la facturation interne.', [linux(2)], 'v0.9.4', '2026-10-08', { team: 'facturation' }),
-  product('db-migrations', 'DB Migrations', 'Scripts de migration Liquibase des bases applicatives.', [files], 'v1.0.0', '2026-10-02', { keywords: ['liquibase', 'sql'], team: 'facturation' }),
-  product('security-policies', 'Security Policies', 'Politiques de sécurité Rego appliquées en CI.', [files], 'v3.1.0', '2026-09-29', { keywords: ['rego', 'opa'] }),
-  product('legacy-reporter', 'Legacy Reporter', 'Remplacé par SonarBridge.', [linux(1), windows], 'v0.4.1', '2026-03-14', { deprecated: true }),
+  product(
+    'sonarbridge',
+    'SonarBridge',
+    'Pont entre SonarQube et les outils internes.',
+    [linux(3), windows, darwin],
+    'v1.4.2',
+    '2026-10-10',
+    { keywords: ['sonar', 'cli'], team: 'qualite' },
+  ),
+  product(
+    'ci-bridge-vcs-gitlab',
+    'VCS GitLab Plugin',
+    'Publie les rapports SonarQube dans les merge requests GitLab.',
+    [linux(3), windows, darwin],
+    'v2.10.3',
+    '2026-10-18',
+    { keywords: ['sonar', 'gitlab', 'plugin'], team: 'qualite', license: 'Apache-2.0' },
+  ),
+  product(
+    'ci-bridge-vcs-github',
+    'VCS GitHub Plugin',
+    'Publie les rapports SonarQube dans les pull requests GitHub.',
+    [linux(3), windows, darwin],
+    'v1.2.3',
+    '2026-10-12',
+    { keywords: ['sonar', 'github', 'plugin'], team: 'qualite', license: 'Apache-2.0' },
+  ),
+  product('billing-agent', 'Billing Agent', 'Agent de collecte de la facturation interne.', [linux(2)], 'v0.9.4', '2026-10-08', {
+    team: 'facturation',
+  }),
+  product('db-migrations', 'DB Migrations', 'Scripts de migration Liquibase des bases applicatives.', [files], 'v1.0.0', '2026-10-02', {
+    keywords: ['liquibase', 'sql'],
+    team: 'facturation',
+  }),
+  product('security-policies', 'Security Policies', 'Politiques de sécurité Rego appliquées en CI.', [files], 'v3.1.0', '2026-09-29', {
+    keywords: ['rego', 'opa'],
+  }),
+  product('legacy-reporter', 'Legacy Reporter', 'Remplacé par SonarBridge.', [linux(1), windows], 'v0.4.1', '2026-03-14', {
+    deprecated: true,
+  }),
   product('platform-cli', 'platform-cli', '', [linux(2), darwin], 'v0.2.0', '2026-09-20'),
-  product('backup-operator', 'Backup Operator', 'Sauvegarde planifiée des volumes persistants Kubernetes.', [linux(2)], 'v1.1.0', '2026-09-15', { keywords: ['kubernetes', 'backup'] }),
-  product('helm-charts', 'Helm Charts', 'Charts Helm des microservices de la plateforme.', [files], 'v4.2.0', '2026-09-11', { keywords: ['helm', 'kubernetes'] }),
-  product('platform-ci-templates', 'CI Templates', 'Gabarits GitLab CI partagés par les équipes.', [files], 'v2.0.1', '2026-09-04', { keywords: ['gitlab', 'ci'] }),
-  product('sandbox-tool', 'Sandbox Tool', 'Outil en cours d’évaluation, aucune version désignée comme dernière.', [linux(1)], null, '2026-08-31'),
-  product('observability-agent', 'Observability Agent', 'Collecteur de métriques et de traces OpenTelemetry.', [linux(3), windows], 'v0.7.0', '2026-08-30', { keywords: ['otel', 'metrics'] }),
+  product(
+    'backup-operator',
+    'Backup Operator',
+    'Sauvegarde planifiée des volumes persistants Kubernetes.',
+    [linux(2)],
+    'v1.1.0',
+    '2026-09-15',
+    { keywords: ['kubernetes', 'backup'] },
+  ),
+  product('helm-charts', 'Helm Charts', 'Charts Helm des microservices de la plateforme.', [files], 'v4.2.0', '2026-09-11', {
+    keywords: ['helm', 'kubernetes'],
+  }),
+  product('platform-ci-templates', 'CI Templates', 'Gabarits GitLab CI partagés par les équipes.', [files], 'v2.0.1', '2026-09-04', {
+    keywords: ['gitlab', 'ci'],
+  }),
+  product(
+    'sandbox-tool',
+    'Sandbox Tool',
+    'Outil en cours d’évaluation, aucune version désignée comme dernière.',
+    [linux(1)],
+    null,
+    '2026-08-31',
+  ),
+  product(
+    'observability-agent',
+    'Observability Agent',
+    'Collecteur de métriques et de traces OpenTelemetry.',
+    [linux(3), windows],
+    'v0.7.0',
+    '2026-08-30',
+    { keywords: ['otel', 'metrics'] },
+  ),
 ]
 
 const notePool: Change[][] = [
@@ -124,10 +184,24 @@ function fakeSha(seed: string): string {
 }
 
 const osTitle: Record<string, string> = { linux: 'Linux', darwin: 'Darwin', windows: 'Windows' }
-const mediaTypes: Record<string, string> = { 'tar.gz': 'application/gzip', zip: 'application/zip', deb: 'application/vnd.debian.binary-package', rpm: 'application/x-rpm', yaml: 'application/yaml' }
+const mediaTypes: Record<string, string> = {
+  'tar.gz': 'application/gzip',
+  zip: 'application/zip',
+  deb: 'application/vnd.debian.binary-package',
+  rpm: 'application/x-rpm',
+  yaml: 'application/yaml',
+}
 const sizes = [4823040, 4612096, 4928512, 4931584, 4718592, 5033165]
 
-function makeArtifact(slug: string, version: string, name: string, format: string, os: string | null, arch: string | null, n: number): Artifact {
+function makeArtifact(
+  slug: string,
+  version: string,
+  name: string,
+  format: string,
+  os: string | null,
+  arch: string | null,
+  n: number,
+): Artifact {
   const isPackage = format === 'deb' || format === 'rpm'
   const isFile = os === null
   const base = `/${slug}/artifacts/${version}/files/`
@@ -154,7 +228,12 @@ function buildArtifacts(p: MockProduct, version: string): Artifact[] {
   let n = 0
   // INSTALL.md is published from v1.1 on, to show a version without it.
   if (p.product === 'sonarbridge' && !/^v1\.0\./.test(version)) {
-    list.push({ ...makeArtifact(p.product, version, 'INSTALL.md', 'md', null, null, n++), mediaType: 'text/markdown', size: 812, sbom: null })
+    list.push({
+      ...makeArtifact(p.product, version, 'INSTALL.md', 'md', null, null, n++),
+      mediaType: 'text/markdown',
+      size: 812,
+      sbom: null,
+    })
   }
   for (const platform of p.platforms ?? []) {
     if (platform.archs.length === 0) {
@@ -164,7 +243,10 @@ function buildArtifacts(p: MockProduct, version: string): Artifact[] {
     }
     for (const { arch, formats } of platform.archs) {
       for (const format of formats) {
-        const name = format === 'deb' || format === 'rpm' ? `${p.product}_${v}_${arch}.${format}` : `${p.product}_${osTitle[platform.os]}_${arch}.${format}`
+        const name =
+          format === 'deb' || format === 'rpm'
+            ? `${p.product}_${v}_${arch}.${format}`
+            : `${p.product}_${osTitle[platform.os]}_${arch}.${format}`
         list.push(makeArtifact(p.product, version, name, format, platform.os, arch, n++))
       }
     }
@@ -186,7 +268,14 @@ function versionList(p: MockProduct): VersionEntry[] {
     deprecated: Boolean(p.deprecated) && (i === 0 || i === unique.length - 1),
   }))
   if (p.product === 'ci-bridge-vcs-gitlab') {
-    entries.unshift({ version: 'v2.11.0-rc.1', tag: 'v2.11.0-rc.1', publishedAt: '2026-10-19T09:30:00Z', prerelease: true, securityUpdates: false, deprecated: false })
+    entries.unshift({
+      version: 'v2.11.0-rc.1',
+      tag: 'v2.11.0-rc.1',
+      publishedAt: '2026-10-19T09:30:00Z',
+      prerelease: true,
+      securityUpdates: false,
+      deprecated: false,
+    })
   }
   return entries
 }
@@ -301,7 +390,13 @@ export const mockClient: RegistryClient = {
   async listProducts() {
     await wait()
     checkAvailable()
-    return summaries.map(({ product, displayName, description, latest, updatedAt }) => ({ product, displayName, description, latest, updatedAt }))
+    return summaries.map(({ product, displayName, description, latest, updatedAt }) => ({
+      product,
+      displayName,
+      description,
+      latest,
+      updatedAt,
+    }))
   },
 
   async searchProducts(params) {
@@ -342,7 +437,10 @@ export const mockClient: RegistryClient = {
     const position = versions.findIndex((v) => v.version === wanted)
     if (position < 0) throw new NotFoundError(`${slug}@${version}`)
     const entry = versions[position]
-    const notesIndex = Math.max(versions.findIndex((v) => !v.prerelease && v.version === entry.version), 0)
+    const notesIndex = Math.max(
+      versions.findIndex((v) => !v.prerelease && v.version === entry.version),
+      0,
+    )
     const release: Release = {
       apiVersion: 'local-registry/v1',
       product: p.product,

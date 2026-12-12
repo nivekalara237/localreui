@@ -52,12 +52,20 @@ export function ArtifactTable({ release }: { release: Release }) {
             <span className="truncate font-mono text-[13px]">{release.checksums.name}</span>
             <span className="flex flex-wrap items-center gap-2">
               {release.checksums.signature && (
-                <a href={resolveUrl(release.checksums.signature)} download className="text-xs text-subtle underline underline-offset-2 hover:text-ink">
+                <a
+                  href={resolveUrl(release.checksums.signature)}
+                  download
+                  className="text-xs text-subtle underline underline-offset-2 hover:text-ink"
+                >
                   {t('artifacts.signature')}
                 </a>
               )}
               {release.checksums.certificate && (
-                <a href={resolveUrl(release.checksums.certificate)} download className="text-xs text-subtle underline underline-offset-2 hover:text-ink">
+                <a
+                  href={resolveUrl(release.checksums.certificate)}
+                  download
+                  className="text-xs text-subtle underline underline-offset-2 hover:text-ink"
+                >
                   {t('artifacts.certificate')}
                 </a>
               )}

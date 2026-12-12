@@ -82,6 +82,48 @@
   --color-gray-ink: var(--c-gray-ink);
 }
 
+/* Syntax highlighting (lowlight / highlight.js classes), from the theme tokens: AA contrast on surface-2 in both themes. */
+@layer components {
+  .hljs-comment,
+  .hljs-quote {
+    color: var(--color-subtle);
+    font-style: italic;
+  }
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-built_in,
+  .hljs-literal,
+  .hljs-type {
+    color: var(--color-blue-ink);
+  }
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-symbol {
+    color: var(--color-green-ink);
+  }
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-property,
+  .hljs-variable,
+  .hljs-template-variable,
+  .hljs-params {
+    color: var(--color-accent-ink);
+  }
+  .hljs-number,
+  .hljs-meta {
+    color: var(--color-red-ink);
+  }
+  .hljs-title,
+  .hljs-section,
+  .hljs-name {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+  .hljs-subst {
+    color: var(--color-ink);
+  }
+}
+
 @layer base {
   body {
     @apply bg-canvas font-sans text-sm text-ink antialiased;

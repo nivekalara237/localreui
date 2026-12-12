@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import type { ProductIndex } from '@/api/types'
 import { useI18n } from '@/i18n'
 import { catalogFilter, hostOf, safeEmail, safeHttpUrl } from '@/lib/links'
-import { chipClass } from '../atoms/Chip'
+import { chipClass } from '../atoms/chipClass'
 import { Icon } from '../atoms/Icon'
 import { Panel } from '../molecules/Panel'
 import { DownloadsPanel } from './DownloadsPanel'
@@ -54,7 +54,12 @@ export function ProductAside({ index }: { index: ProductIndex }) {
             <Row label={t('product.keywords')}>
               <span className="flex flex-wrap gap-1.5">
                 {index.keywords.map((k) => (
-                  <Link key={k} to={catalogFilter('keyword', k)} className={`${chipClass()} hover:bg-surface-2`} title={t('product.filterBy', { value: k })}>
+                  <Link
+                    key={k}
+                    to={catalogFilter('keyword', k)}
+                    className={`${chipClass()} hover:bg-surface-2`}
+                    title={t('product.filterBy', { value: k })}
+                  >
                     {k}
                   </Link>
                 ))}

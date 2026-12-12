@@ -5,10 +5,7 @@
  * - plain text, usually commands.
  */
 export type InstallSource =
-  | { kind: 'empty' }
-  | { kind: 'file'; name: string }
-  | { kind: 'markdown'; text: string }
-  | { kind: 'text'; text: string }
+  { kind: 'empty' } | { kind: 'file'; name: string } | { kind: 'markdown'; text: string } | { kind: 'text'; text: string }
 
 const FILE_PREFIX = /^file:\s*/i
 

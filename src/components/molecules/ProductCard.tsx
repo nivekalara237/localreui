@@ -18,9 +18,7 @@ export function ProductCard({ product: p }: { product: ProductSummary | SearchIt
         <ProductLogo name={p.displayName} />
         <div className="min-w-0 flex-1">
           <div className="truncate font-semibold">{p.displayName}</div>
-          <div className="truncate font-mono text-xs text-subtle">
-            {p.latest ?? t('product.noLatestShort')}
-          </div>
+          <div className="truncate font-mono text-xs text-subtle">{p.latest ?? t('product.noLatestShort')}</div>
         </div>
         {item?.deprecated && <Chip>{t('common.deprecated')}</Chip>}
       </div>
@@ -30,9 +28,7 @@ export function ProductCard({ product: p }: { product: ProductSummary | SearchIt
           {item.keywords.slice(0, MAX_KEYWORDS).map((k) => (
             <Chip key={k}>{k}</Chip>
           ))}
-          {item.keywords.length > MAX_KEYWORDS && (
-            <span className="text-xs text-subtle">+{item.keywords.length - MAX_KEYWORDS}</span>
-          )}
+          {item.keywords.length > MAX_KEYWORDS && <span className="text-xs text-subtle">+{item.keywords.length - MAX_KEYWORDS}</span>}
         </div>
       )}
       <div className="flex items-center justify-between gap-2 text-xs text-subtle">

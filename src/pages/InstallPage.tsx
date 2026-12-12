@@ -6,7 +6,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useI18n } from '@/i18n'
 import { isMarkdownFile, MAX_INLINE_BYTES, parseInstall } from '@/lib/install'
-import { useProduct } from '@/layouts/ProductLayout'
+import { useProduct } from '@/layouts/useProduct'
 import { AnchorButton } from '@/components/atoms/Button'
 import { Select } from '@/components/atoms/Select'
 import { CodeBlock } from '@/components/molecules/CodeBlock'
@@ -19,7 +19,7 @@ import { ReleaseWarnings } from '@/components/organisms/ReleaseWarnings'
 
 /** Shows text as Markdown or as a block to copy; never runs it nor reads it as HTML. */
 function Content({ text, markdown }: { text: string; markdown: boolean }) {
-  return markdown ? <MarkdownViewer source={text} /> : <CodeBlock code={text} />
+  return markdown ? <MarkdownViewer source={text} /> : <CodeBlock code={text} auto />
 }
 
 type FileResult =
@@ -40,12 +40,24 @@ function InstallFile({ index, name, version }: { index: ProductIndex; name: stri
   const { t, formatSize } = useI18n()
   const { state, retry } = useAsync(() => loadFile(index, name, version), [index.product, name, version])
 
-  if (state.status === 'loading') return <div className="p-4"><ListSkeleton rows={3} /></div>
-  if (state.status === 'error') return <ErrorState error={state.error} onRetry={retry} notFound={t('error.notFound.version', { version })} />
+  if (state.status === 'loading')
+    return (
+      <div className="p-4">
+        <ListSkeleton rows={3} />
+      </div>
+    )
+  if (state.status === 'error')
+    return <ErrorState error={state.error} onRetry={retry} notFound={t('error.notFound.version', { version })} />
 
   const result = state.data
   if (result.status === 'missing')
-    return <EmptyState icon="file" title={t('install.fileMissing', { name })} description={t('install.fileMissingHint', { version: result.version })} />
+    return (
+      <EmptyState
+        icon="file"
+        title={t('install.fileMissing', { name })}
+        description={t('install.fileMissingHint', { version: result.version })}
+      />
+    )
 
   const download = (
     <AnchorButton size="sm" icon="download" href={resolveUrl(result.artifact.url)} download>
@@ -53,13 +65,7 @@ function InstallFile({ index, name, version }: { index: ProductIndex; name: stri
     </AnchorButton>
   )
   if (result.status === 'too-large')
-    return (
-      <EmptyState
-        icon="file"
-        title={t('install.fileTooLarge', { name, size: formatSize(result.artifact.size) })}
-        action={download}
-      />
-    )
+    return <EmptyState icon="file" title={t('install.fileTooLarge', { name, size: formatSize(result.artifact.size) })} action={download} />
 
   return (
     <>

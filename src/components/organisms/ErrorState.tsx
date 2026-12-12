@@ -45,11 +45,7 @@ export function UnavailableState({ error, onRetry }: UnavailableStateProps) {
               <dt className="text-subtle">{t('error.unavailable.endpoint')}</dt>
               <dd className="break-all font-mono">{reason.endpoint}</dd>
               <dt className="text-subtle">{t('error.unavailable.detail')}</dt>
-              <dd>
-                {reason.status
-                  ? t('error.unavailable.status', { status: reason.status })
-                  : t('error.unavailable.noResponse')}
-              </dd>
+              <dd>{reason.status ? t('error.unavailable.status', { status: reason.status }) : t('error.unavailable.noResponse')}</dd>
             </dl>
           </details>
         )

@@ -1,5 +1,6 @@
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { fenceLanguage } from '@/lib/highlight'
 import { safeHttpUrl } from '@/lib/links'
 import { CodeBlock } from './CodeBlock'
 
@@ -34,7 +35,7 @@ export function MarkdownViewer({ source }: { source: string }) {
           pre: ({ children }) => <div className="my-3">{children}</div>,
           code: ({ className, children }) => {
             const text = String(children).replace(/\n$/, '')
-            if (className || text.includes('\n')) return <CodeBlock code={text} />
+            if (className || text.includes('\n')) return <CodeBlock code={text} language={fenceLanguage(className)} auto />
             return <code className="bg-surface-2 px-1 py-0.5 font-mono text-[12.5px]">{children}</code>
           },
           table: ({ children }) => (

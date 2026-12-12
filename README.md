@@ -1,92 +1,75 @@
-# Local Registry — interface web
+# localreui
 
-React 19 · TypeScript · Vite · Tailwind 4 · react-router 6.
+[![Build](https://github.com/nivekalara237/localreui/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/nivekalara237/localreui/actions/workflows/build.yml)
+[![CodeQL](https://github.com/nivekalara237/localreui/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nivekalara237/localreui/actions/workflows/codeql.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Node 26 LTS](https://img.shields.io/badge/node-26%20LTS-339933.svg?logo=node.js&logoColor=white)](.nvmrc)
 
-## Démarrage
+The web interface of [Local Registry](https://github.com/nivekalara237/local-registry), the internal registry where teams publish the versions of their products.
+
+With it you can:
+
+- **find a product** in the catalog, with a search and filters (keywords, labels, owner, license…);
+- **pick the right version**: the latest version is highlighted, and pre-releases and deprecated versions are flagged;
+- **download the right file**: the one that matches your system comes first, with its checksum and the commands to verify it;
+- **read the release notes and the installation instructions**.
+
+The interface is available in English and French, with a light and a dark theme.
+
+## Requirements
+
+- **Node.js 26 LTS** (the version set in `.nvmrc`)
+- **A Local Registry server** you can reach, for example at `http://localhost:8077`. To try the interface without a server, a demo mode provides sample data.
+- **Docker**, only to run the ready-made image.
+
+## Install and use
+
+### Locally
 
 ```bash
+nvm use        # Node 26
 npm install
-npm run dev        # http://localhost:5173
-npm run typecheck
-npm run build
+cp .env.example .env
+npm run dev
 ```
 
-## Configuration
+Then open http://localhost:5173/ui/.
 
-Copier `.env.example` en `.env`.
+To try it without a server, set `VITE_USE_MOCK=true` in `.env`.
 
-| Variable | Rôle | Défaut |
-|---|---|---|
-| `VITE_USE_MOCK` | `true` : données fictives, sans serveur | `false` |
-| `REGISTRY_URL` | Serveur de dev uniquement : cible du proxy `/api` → registre. Jamais exposée au navigateur. | `http://localhost:8077` |
-| `VITE_API_BASE` | Base de l'API côté navigateur | `/api` |
-| `VITE_PUBLIC_URL` | Origine publique du registre, pour les URL absolues des commandes copiées | origine courante + `VITE_API_BASE` |
+### With Docker
 
-Exemple : `REGISTRY_URL=http://hôte:port npm run dev`.
-
-Le registre n'envoie pas d'en-têtes CORS : le navigateur passe toujours par `/api`. En production, servir l'interface et l'API sur la même origine (reverse proxy qui retire le préfixe `/api`), ou activer CORS côté registre et mettre l'origine du registre dans `VITE_API_BASE`.
-
-**URL des fichiers.** Sans `--public-url`, le serveur renvoie des chemins depuis sa racine (`/bridge/artifacts/v1.4.2/files/…`). `resolveUrl()` (`src/config.ts`) les préfixe par `VITE_API_BASE` pour les liens, et `absoluteUrl()` en fait des URL absolues pour les commandes. Les URL absolues du serveur sont gardées telles quelles.
-
-## Simuler une panne
-
-```js
-localStorage.setItem('lr-simulate', 'down')   // registre indisponible
-localStorage.removeItem('lr-simulate')
+```bash
+docker build -t localreui .
+docker run -p 8080:8080 -e REGISTRY_URL=http://local-registry:8077 localreui
 ```
 
-Routes d'aperçu : `/unavailable` (écran 503) et toute URL inconnue (écran 404).
+Then open http://localhost:8080/ui/.
 
-## Structure
+## Connecting to the server
 
-```
-src/
-  api/          types, client HTTP, mock, erreurs typées
-  components/
-    atoms/      Button, Chip, Icon, OsIcon, ProductLogo, Checkbox, Select, List, Skeleton
-    molecules/  CopyButton, CodeBlock, SearchInput, VersionItem, NoteItem,
-                ArtifactItem, ProductCard, TabNav, Panel, EmptyState, StatePanel
-    organisms/  AppHeader, ProductHeader, VersionList, ReleaseNotes, ArtifactTable,
-                ProductAside, ErrorState, Async, Loading
-  layouts/      RootLayout, ProductLayout (charge l'index, fournit `useProduct()`)
-  pages/        Catalog, Overview, Version, Notes, Artifacts, NotFound, Unavailable
-  hooks/        useAsync, useClipboard, useTheme
-  lib/          format, commands (génération des commandes CURL), platform (système de l'utilisateur, fichier recommandé)
-  styles/       tokens de couleur (clair / sombre) et Tailwind
-```
+The interface never talks to the registry directly: it goes through the `/api` address, which forwards to it. The interface and the registry thus share the same address, and the registry needs no extra setup.
 
-## Conventions
+You only need to say where the registry is, with the `REGISTRY_URL` variable:
 
-- Puces : deux variantes uniquement, `outline` (contour noir) et `solid` (plein), angles droits, aucune couleur.
-- Couleurs via des variables sémantiques (`bg-surface`, `text-muted`, `border-line`…) ; le thème sombre est piloté par la classe `dark` sur `<html>`.
-- Police : IBM Plex Sans (interface) et IBM Plex Mono (code, versions, empreintes), servies localement via `@fontsource`.
-- Un état de chargement, d'erreur (404 ou indisponible) et de vide existe pour chaque écran de données (`Async`, `EmptyState`).
-- Erreurs (SKILLS.md §6) : 404 → message propre au produit ou à la version (`Async notFound=…`) ; réponse 5xx → « Le registre ne répond pas correctement » ; pas de réponse → « Impossible de joindre le registre », avec « Réessayer ». Le statut et l'adresse appelée sont repliés dans « Détails techniques ».
-- Accessibilité : lien « Aller au contenu », un titre d'onglet par page (`useDocumentTitle`), contraste AA du texte secondaire et de l'anneau de focus (`--c-subtle`, `--c-focus`) dans les deux thèmes.
-- Contenu des publieurs (règle 10) : liens `http`/`https` uniquement, e-mails simples (`src/lib/links.ts`) ; instructions d'installation affichées en texte.
+| Where | How |
+| --- | --- |
+| Locally | in `.env`: `REGISTRY_URL=http://localhost:8077` |
+| With Docker | at run time: `-e REGISTRY_URL=http://my-registry:8077` |
 
-## Correspondance avec l'API
+Other useful settings, all optional:
 
-| Écran | Appel |
-|---|---|
-| Catalogue (recherche, filtres, tri, « charger plus ») | `GET /products/search` : les critères sont dans l'URL du catalogue, avec les mêmes noms que l'API (`?q=…&keyword=…&label=clé=valeur&sort=-updatedAt`) ; pagination par curseur (`next`) |
-| Produit (aperçu, versions) | `GET /{product}/index` |
-| Page version (`/products/:slug/versions/:version`), Notes, Artefacts | `GET /{product}/releases/{version}` : toujours une version exacte ; `versions/latest` est résolu depuis l'index |
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `VITE_USE_MOCK` | `true` to use sample data, without a server | `false` |
+| `VITE_BASE_PATH` | Prefix of the interface addresses | `ui` |
+| `VITE_ENABLE_PUBLISH` | `true` to show the "Publish a version" wizard (preview: nothing is sent to the registry yet) | `false` |
 
-Limites connues du registre : `/products` ne renvoie ni plateformes, ni mots-clés, ni statut déprécié (`/products/search` renvoie mots-clés, labels, licence et déprécié) ; pas de README ni de logo.
+Browsing needs no account: the registry asks for a token only to publish.
 
-## Langues (i18n)
+> [!NOTE]
+> **Transparency: this project was largely developed by an AI.** Much of the code, configuration and documentation was written by an AI assistant ([Claude Code](https://claude.com/claude-code), by Anthropic). The author defined the needs and the business rules, steered the work and approved each step. If you find a mistake, please open an issue.
 
-Langues disponibles : `en`, `fr`. Sélecteur EN/FR dans l'en-tête ; choix mémorisé dans `localStorage['lr-lang']`, sinon langue du navigateur (anglais par défaut).
+## License
 
-```
-src/i18n/
-  messages/en.ts   dictionnaire de référence (définit les clés)
-  messages/fr.ts   typé sur en.ts : une clé manquante casse le typecheck
-  I18nProvider.tsx contexte, interpolation {var}, pluriels, formats date/taille
-  useI18n.ts       const { t, plural, formatDate, formatSize, osLabel } = useI18n()
-```
-
-Ajouter une langue : créer `messages/xx.ts` (type `Messages`), l'ajouter à `locales` dans `I18nProvider.tsx`, et ses unités dans `lib/format.ts`.
-
-Le contenu fourni par le registre (descriptions, notes de version, instructions d’installation) n'est pas traduit par l'interface.
+Distributed under the [Apache License 2.0](LICENSE). See also the [NOTICE](NOTICE) file.

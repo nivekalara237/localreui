@@ -1,9 +1,6 @@
 import type { Change, ChangeKind } from '@/api/types'
-import { useI18n, type MessageKey } from '@/i18n'
-
-export const changeKinds: ChangeKind[] = ['security', 'added', 'changed', 'fixed', 'deprecated', 'removed']
-
-export const changeLabel = (kind: ChangeKind): MessageKey => `change.${kind}`
+import { useI18n } from '@/i18n'
+import { changeLabel } from '@/lib/changes'
 
 const tones: Record<ChangeKind, string> = {
   security: 'bg-red-bg text-red-ink',

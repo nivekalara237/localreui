@@ -1,5 +1,14 @@
 export const useMock = import.meta.env.VITE_USE_MOCK === 'true'
 
+/** Prefix of the interface, without trailing slash: `/ui` (Vite `base`). */
+export const basePath = import.meta.env.BASE_URL.replace(/\/+$/, '')
+
+/** A file of `public/`, under the prefix. */
+export const asset = (name: string) => `${import.meta.env.BASE_URL}${name}`
+
+/** Shows the publish wizard (/publish). Off by default: consumers never see it. */
+export const publishEnabled = import.meta.env.VITE_ENABLE_PUBLISH === 'true'
+
 /** Base of the API as seen by the browser: `/api` (dev proxy or reverse proxy) or the registry origin. */
 export const apiBase: string = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/+$/, '')
 

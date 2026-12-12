@@ -8,7 +8,8 @@ import { Checkbox } from '../atoms/Checkbox'
 import { Chip } from '../atoms/Chip'
 import { Icon } from '../atoms/Icon'
 import { EmptyState } from '../molecules/EmptyState'
-import { changeKinds, changeLabel, NoteItem } from '../molecules/NoteItem'
+import { changeKinds, changeLabel } from '@/lib/changes'
+import { NoteItem } from '../molecules/NoteItem'
 import { Panel } from '../molecules/Panel'
 import { Async } from './Async'
 import { ListSkeleton } from './Loading'
@@ -17,11 +18,18 @@ function VersionNotes({ product, entry, hidden }: { product: string; entry: Vers
   const { t } = useI18n()
   const { state, retry } = useAsync(() => registry.getRelease(product, entry.version), [product, entry.version])
   return (
-    <Async state={state} retry={retry} fallback={<div className="p-4"><ListSkeleton rows={3} /></div>}>
+    <Async
+      state={state}
+      retry={retry}
+      fallback={
+        <div className="p-4">
+          <ListSkeleton rows={3} />
+        </div>
+      }
+    >
       {(release) => {
         const visible = release.changes.filter((c) => !hidden.includes(c.kind))
-        if (release.changes.length === 0)
-          return <EmptyState title={t('notes.empty')} />
+        if (release.changes.length === 0) return <EmptyState title={t('notes.empty')} />
         if (visible.length === 0) return <EmptyState title={t('notes.emptyFiltered')} />
         return (
           <ul className="space-y-1 px-4 py-3">

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { links } from '@/config'
+import { asset, links, publishEnabled } from '@/config'
 import { useI18n } from '@/i18n'
 import { locales, type Locale } from '@/i18n'
 import { useTheme } from '@/hooks/useTheme'
@@ -14,8 +14,8 @@ export function AppHeader() {
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex h-14 max-w-6xl items-center px-4">
         <Link to="/" className="flex items-center gap-2.5">
-          <img src="/logo-light.svg" alt="" className="size-7 dark:hidden" />
-          <img src="/logo-dark.svg" alt="" className="hidden size-7 dark:block" />
+          <img src={asset('logo-light.svg')} alt="" className="size-7 dark:hidden" />
+          <img src={asset('logo-dark.svg')} alt="" className="hidden size-7 dark:block" />
           <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight">Local Registry</span>
         </Link>
         <span className="mr-auto sm:hidden" />
@@ -24,17 +24,19 @@ export function AppHeader() {
             [t('nav.docs'), links.docs],
             [t('nav.api'), links.api],
           ].map(([label, href]) => (
-            <a
-              key={label}
-              href={href}
-              target="_blank"
-              rel="noreferrer"
-              className="px-3 py-1.5 text-sm text-muted hover:text-ink"
-            >
+            <a key={label} href={href} target="_blank" rel="noreferrer" className="px-3 py-1.5 text-sm text-muted hover:text-ink">
               {label}
             </a>
           ))}
         </nav>
+        {publishEnabled && (
+          <Link
+            to="/publish"
+            className="mr-3 hidden h-8 items-center border border-ink px-3 text-[13px] font-medium hover:bg-ink hover:text-canvas sm:inline-flex"
+          >
+            {t('nav.publish')}
+          </Link>
+        )}
         <div className="mr-2 flex" role="group" aria-label={t('nav.language')}>
           {(Object.keys(locales) as Locale[]).map((l) => (
             <button
@@ -60,14 +62,7 @@ export function AppHeader() {
         >
           <GithubIcon />
         </a>
-        <Button
-          variant="ghost"
-          iconOnly
-          icon={dark ? 'sun' : 'moon'}
-          onClick={toggle}
-          aria-label={themeLabel}
-          title={themeLabel}
-        />
+        <Button variant="ghost" iconOnly icon={dark ? 'sun' : 'moon'} onClick={toggle} aria-label={themeLabel} title={themeLabel} />
       </div>
     </header>
   )
