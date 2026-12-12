@@ -103,6 +103,9 @@ export const fr: Messages = {
   'install.fileMissingHint':
     'La version {version} ne publie aucun fichier de ce nom. Choisissez une autre version, ou contactez les propriétaires du produit.',
   'install.fileTooLarge': 'Le fichier {name} est trop volumineux pour être affiché ici ({size}).',
+  'install.fileUnreadable': 'Le fichier {name} ne peut pas être affiché ici.',
+  'install.fileUnreadableHint':
+    'Le registre le sert depuis une autre adresse, que cette page ne peut pas lire. Téléchargez-le pour lire les instructions.',
   'downloads.title': 'Téléchargements',
   'downloads.unavailable': 'Téléchargements indisponibles.',
   'downloads.all': 'Tous les artefacts',

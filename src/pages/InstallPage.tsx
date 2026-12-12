@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom'
 import { registry } from '@/api/client'
+import { RegistryUnavailableError } from '@/api/errors'
 import type { Artifact, ProductIndex } from '@/api/types'
 import { resolveUrl } from '@/config'
 import { useAsync } from '@/hooks/useAsync'
@@ -25,6 +26,7 @@ function Content({ text, markdown }: { text: string; markdown: boolean }) {
 type FileResult =
   | { status: 'missing'; version: string }
   | { status: 'too-large'; version: string; artifact: Artifact }
+  | { status: 'unreadable'; version: string; artifact: Artifact }
   | { status: 'ok'; version: string; artifact: Artifact; text: string }
 
 /** Finds the file among the artifacts of the chosen version, then reads it through its download URL. */
@@ -33,7 +35,15 @@ async function loadFile(index: ProductIndex, name: string, version: string): Pro
   const artifact = release.artifacts.find((a) => a.name === name)
   if (!artifact) return { status: 'missing', version: release.version }
   if (artifact.size > MAX_INLINE_BYTES) return { status: 'too-large', version: release.version, artifact }
-  return { status: 'ok', version: release.version, artifact, text: await registry.getText(artifact.url) }
+  try {
+    return { status: 'ok', version: release.version, artifact, text: await registry.getText(artifact.url) }
+  } catch (error) {
+    // No answer at all: the file lives elsewhere (downloads redirected to object storage) and the
+    // browser may not read it from this page. A link still downloads it.
+    if (error instanceof RegistryUnavailableError && error.status === undefined)
+      return { status: 'unreadable', version: release.version, artifact }
+    throw error
+  }
 }
 
 function InstallFile({ index, name, version }: { index: ProductIndex; name: string; version: string }) {
@@ -66,6 +76,15 @@ function InstallFile({ index, name, version }: { index: ProductIndex; name: stri
   )
   if (result.status === 'too-large')
     return <EmptyState icon="file" title={t('install.fileTooLarge', { name, size: formatSize(result.artifact.size) })} action={download} />
+  if (result.status === 'unreadable')
+    return (
+      <EmptyState
+        icon="file"
+        title={t('install.fileUnreadable', { name })}
+        description={t('install.fileUnreadableHint')}
+        action={download}
+      />
+    )
 
   return (
     <>

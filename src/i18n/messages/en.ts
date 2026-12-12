@@ -100,6 +100,9 @@ export const en = {
   'install.fileMissing': 'The instructions are set to come from the file {name}, but it cannot be found.',
   'install.fileMissingHint': 'Version {version} publishes no file with that name. Pick another version, or contact the product owners.',
   'install.fileTooLarge': 'The file {name} is too large to be shown here ({size}).',
+  'install.fileUnreadable': 'The file {name} cannot be shown here.',
+  'install.fileUnreadableHint':
+    'The registry serves it from another address, which this page may not read. Download it to read the instructions.',
   'downloads.title': 'Downloads',
   'downloads.unavailable': 'Downloads unavailable.',
   'downloads.all': 'All artifacts',

@@ -10,6 +10,8 @@
   "scripts": {
     "dev": "vite --port=3003 --host=0.0.0.0",
     "build": "tsc && vite build",
+    "build:embedded": "tsc && vite build --mode embedded",
+    "package:embedded": "npm run build:embedded && node scripts/package-embedded.mjs",
     "preview": "vite preview",
     "typecheck": "tsc",
     "lint": "eslint . --max-warnings 0",

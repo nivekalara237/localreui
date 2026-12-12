@@ -9,11 +9,36 @@ export const asset = (name: string) => `${import.meta.env.BASE_URL}${name}`
 /** Shows the publish wizard (/publish). Off by default: consumers never see it. */
 export const publishEnabled = import.meta.env.VITE_ENABLE_PUBLISH === 'true'
 
-/** Base of the API as seen by the browser: `/api` (dev proxy or reverse proxy) or the registry origin. */
-export const apiBase: string = (import.meta.env.VITE_API_BASE ?? '/api').replace(/\/+$/, '')
+const trimSlash = (url: string) => url.replace(/\/+$/, '')
+
+/**
+ * Base of the API as seen by the browser: `/api` (dev proxy or reverse proxy) or the registry origin.
+ * Set at build time, then replaced at startup by `apiUrl` of `config.json` when the server of the
+ * interface provides one (interface embedded in Local Registry).
+ */
+export let apiBase: string = trimSlash(import.meta.env.VITE_API_BASE ?? '/api')
+
+/** An origin (`https://registry.corp.example`) or a path from the root (`/api`); nothing else. */
+const isApiBase = (value: unknown): value is string =>
+  typeof value === 'string' && (/^https?:\/\/[^/]/i.test(value) || /^\/(?!\/)/.test(value))
+
+/**
+ * Reads `config.json` next to `index.html`, before the first call to the API.
+ * Absent (standalone image, dev server) or invalid: the build-time base stays.
+ */
+export async function loadRuntimeConfig(): Promise<void> {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}config.json`, { cache: 'no-store', headers: { Accept: 'application/json' } })
+    if (!response.ok) return
+    const config = (await response.json()) as { apiUrl?: unknown }
+    if (isApiBase(config.apiUrl)) apiBase = trimSlash(config.apiUrl)
+  } catch {
+    /* no config.json, or an HTML page in its place (fallback of a single-page server) */
+  }
+}
 
 /** Public origin of the registry, used to write absolute URLs in copied commands. */
-const publicBase: string | undefined = import.meta.env.VITE_PUBLIC_URL?.replace(/\/+$/, '')
+const publicBase: string | undefined = import.meta.env.VITE_PUBLIC_URL && trimSlash(import.meta.env.VITE_PUBLIC_URL)
 
 const isAbsolute = (url: string) => /^https?:\/\//i.test(url)
 
@@ -36,6 +61,9 @@ export function absoluteUrl(url: string): string {
 
 export const links = {
   docs: import.meta.env.VITE_DOCS_URL ?? 'https://local-registry.nivekaa.com',
-  api: import.meta.env.VITE_API_URL ?? `${apiBase}/products`,
+  // A getter: apiBase is only known once config.json is read.
+  get api() {
+    return import.meta.env.VITE_API_URL ?? `${apiBase}/products`
+  },
   github: import.meta.env.VITE_GITHUB_URL ?? 'https://github.com/nivekalara237/local-registry',
 }

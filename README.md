@@ -67,6 +67,11 @@ Other useful settings, all optional:
 
 Browsing needs no account: the registry asks for a token only to publish.
 
+### Embedded in Local Registry
+
+Local Registry can serve this interface itself, on its own port (`3000` by default), next to the API. The interface is then served at the root, and reads the address of the API from `/config.json` when it starts. Nothing to set up on this side.
+
+
 > [!NOTE]
 > **Transparency: this project was largely developed by an AI.** Much of the code, configuration and documentation was written by an AI assistant ([Claude Code](https://claude.com/claude-code), by Anthropic). The author defined the needs and the business rules, steered the work and approved each step. If you find a mistake, please open an issue.
 
