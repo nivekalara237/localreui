@@ -26,7 +26,7 @@ ENV REGISTRY_URL=http://local-registry:8077
 LABEL org.opencontainers.image.title="localreui" \
       org.opencontainers.image.description="Web interface of Local Registry" \
       org.opencontainers.image.licenses="Apache-2.0"
-      org.opencontainers.image.url="https://github.com/nivekalara237/localreui"
+#      org.opencontainers.image.url="https://github.com/nivekalara237/localreui"
 # License and notices of the interface, shipped with the image (Apache-2.0, section 4).
 COPY LICENSE NOTICE /usr/share/licenses/localreui/
 COPY --from=build /app/THIRD-PARTY-LICENSES /usr/share/licenses/localreui/
