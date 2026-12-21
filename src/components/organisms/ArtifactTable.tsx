@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { Release } from '@/api/types'
-import { absoluteUrl, resolveUrl } from '@/config'
+import { absoluteUrl } from '@/config'
 import { useI18n } from '@/i18n'
-import { AnchorButton } from '../atoms/Button'
 import { OsIcon } from '../atoms/OsIcon'
 import { ArtifactItem } from '../molecules/ArtifactItem'
 import { CopyButton } from '../molecules/CopyButton'
+import { DownloadButton, DownloadText } from '../molecules/Download'
 import { EmptyState } from '../molecules/EmptyState'
 import { Panel } from '../molecules/Panel'
 
@@ -52,27 +52,22 @@ export function ArtifactTable({ release }: { release: Release }) {
             <span className="truncate font-mono text-[13px]">{release.checksums.name}</span>
             <span className="flex flex-wrap items-center gap-2">
               {release.checksums.signature && (
-                <a
-                  href={resolveUrl(release.checksums.signature)}
-                  download
-                  className="text-xs text-subtle underline underline-offset-2 hover:text-ink"
-                >
+                <DownloadText url={release.checksums.signature} className="text-xs text-subtle underline underline-offset-2 hover:text-ink">
                   {t('artifacts.signature')}
-                </a>
+                </DownloadText>
               )}
               {release.checksums.certificate && (
-                <a
-                  href={resolveUrl(release.checksums.certificate)}
-                  download
+                <DownloadText
+                  url={release.checksums.certificate}
                   className="text-xs text-subtle underline underline-offset-2 hover:text-ink"
                 >
                   {t('artifacts.certificate')}
-                </a>
+                </DownloadText>
               )}
               <CopyButton text={absoluteUrl(release.checksums.url)} label={t('artifacts.copyUrl')} />
-              <AnchorButton size="sm" icon="download" href={resolveUrl(release.checksums.url)} download>
+              <DownloadButton size="sm" icon="download" url={release.checksums.url}>
                 {t('common.download')}
-              </AnchorButton>
+              </DownloadButton>
             </span>
           </div>
         </Panel>

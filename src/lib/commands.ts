@@ -1,4 +1,5 @@
 import type { Artifact } from '@/api/types'
+import { getSnapshot } from '@/auth/session'
 import { absoluteUrl } from '@/config'
 import type { MessageKey } from '@/i18n'
 
@@ -8,6 +9,28 @@ export interface Step {
 }
 
 const lastSegment = (url: string) => url.split('/').pop() ?? url
+
+/** Quotes a value for the shell of the system: POSIX sh, or PowerShell on Windows. */
+const quote = (value: string, windows: boolean) => (windows ? `'${value.replace(/'/g, "''")}'` : `'${value.replace(/'/g, `'\\''`)}'`)
+
+/**
+ * curl options that send the read credentials of the session, without the secret:
+ * `-u <user>` makes curl ask for the password; a token is read from LOCAL_REGISTRY_TOKEN.
+ * Empty while reads are public (no session).
+ */
+export function curlAuthOptions(os: string | null): string {
+  const identity = getSnapshot().identity
+  if (!identity) return ''
+  const windows = os === 'windows'
+  if (identity.method === 'basic') return ` -u ${quote(identity.name, windows)}`
+  const variable = windows ? '$env:LOCAL_REGISTRY_TOKEN' : '$LOCAL_REGISTRY_TOKEN'
+  return ` -H "Authorization: Bearer ${variable}"`
+}
+
+/** Downloads one file with curl, keeping its name (-O), with the session's credentials if any. */
+export function curlDownload(url: string, os: string | null): string {
+  return `${os === 'windows' ? 'curl.exe' : 'curl'} -fSLO${curlAuthOptions(os)} "${absoluteUrl(url)}"`
+}
 
 function checksumCommand(a: Artifact): string {
   if (a.os === 'windows') {
@@ -24,7 +47,7 @@ function signatureCommand(a: Artifact, signature: string): string {
   const identity = win ? '$env:SIGNER_IDENTITY' : '"$SIGNER_IDENTITY"'
   const issuer = win ? '$env:SIGNER_ISSUER' : '"$SIGNER_ISSUER"'
   return [
-    `${curl} -fsSLO "${absoluteUrl(signature)}"`,
+    `${curl} -fsSLO${curlAuthOptions(a.os)} "${absoluteUrl(signature)}"`,
     [
       `${cosign} verify-blob --bundle ${lastSegment(signature)}`,
       `--certificate-identity ${identity}`,
@@ -55,7 +78,7 @@ function installCommand(product: string, a: Artifact): string | null {
 }
 
 export function curlCommand(a: Artifact): string {
-  return `${a.os === 'windows' ? 'curl.exe' : 'curl'} -fsSLO "${absoluteUrl(a.url)}"`
+  return `${a.os === 'windows' ? 'curl.exe' : 'curl'} -fsSLO${curlAuthOptions(a.os)} "${absoluteUrl(a.url)}"`
 }
 
 export function buildSteps(product: string, a: Artifact): Step[] {

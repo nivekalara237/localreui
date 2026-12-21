@@ -2,13 +2,12 @@ import { useSearchParams } from 'react-router-dom'
 import { registry } from '@/api/client'
 import { RegistryUnavailableError } from '@/api/errors'
 import type { Artifact, ProductIndex } from '@/api/types'
-import { resolveUrl } from '@/config'
 import { useAsync } from '@/hooks/useAsync'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useI18n } from '@/i18n'
 import { isMarkdownFile, MAX_INLINE_BYTES, parseInstall } from '@/lib/install'
 import { useProduct } from '@/layouts/useProduct'
-import { AnchorButton } from '@/components/atoms/Button'
+import { DownloadButton } from '@/components/molecules/Download'
 import { Select } from '@/components/atoms/Select'
 import { CodeBlock } from '@/components/molecules/CodeBlock'
 import { EmptyState } from '@/components/molecules/EmptyState'
@@ -70,9 +69,9 @@ function InstallFile({ index, name, version }: { index: ProductIndex; name: stri
     )
 
   const download = (
-    <AnchorButton size="sm" icon="download" href={resolveUrl(result.artifact.url)} download>
+    <DownloadButton size="sm" icon="download" url={result.artifact.url} bytes={result.artifact.size}>
       {t('common.download')}
-    </AnchorButton>
+    </DownloadButton>
   )
   if (result.status === 'too-large')
     return <EmptyState icon="file" title={t('install.fileTooLarge', { name, size: formatSize(result.artifact.size) })} action={download} />

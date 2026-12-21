@@ -94,7 +94,7 @@ export interface Release {
   commit: string | null
   builtAt: string | null
   publishedAt: string
-  /** Identifier of the upload token (12 characters), not a person. */
+  /** `token_id` of the upload token (12 hex characters), or `basic:<user>` for a user. */
   publishedBy: string
   deprecated: boolean
   securityUpdates: boolean

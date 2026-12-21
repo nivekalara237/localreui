@@ -1,4 +1,6 @@
-import { BadRequestError, NotFoundError, RegistryUnavailableError } from './errors'
+import { authorizationFor } from '@/auth/credentials'
+import { getAuthorization, signalUnauthorized } from '@/auth/session'
+import { BadRequestError, NotFoundError, RegistryUnavailableError, UnauthorizedError } from './errors'
 import type { RegistryClient } from './client'
 import type { Artifact, Change, Owner, ProductIndex, ProductSummary, Release, SearchItem, SearchPage, VersionEntry } from './types'
 
@@ -323,8 +325,23 @@ function findProduct(slug: string): MockProduct {
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 220))
 
+const simulated = () => localStorage.getItem('lr-simulate')
+
+/**
+ * `lr-simulate=auth`: reads are protected (--anonymous-read=false). Demo accounts, mock only:
+ * user `alice` / password `password`, or token `demo-token`.
+ */
+const demoAccepted = [
+  authorizationFor({ scheme: 'basic', username: 'alice', password: 'password' }),
+  authorizationFor({ scheme: 'bearer', token: 'demo-token' }),
+]
+
 function checkAvailable() {
-  if (localStorage.getItem('lr-simulate') === 'down') throw new RegistryUnavailableError('/api/products')
+  if (simulated() === 'down') throw new RegistryUnavailableError('/api/products')
+  if (simulated() === 'auth' && !demoAccepted.includes(getAuthorization() ?? '')) {
+    signalUnauthorized(['basic', 'bearer'])
+    throw new UnauthorizedError(['basic', 'bearer'])
+  }
 }
 
 /** The current version: the latest one, else the highest (here: the most recent). */
@@ -474,5 +491,20 @@ export const mockClient: RegistryClient = {
     if (file !== 'INSTALL.md') throw new NotFoundError(url)
     const [, product, , version] = url.split('/')
     return installMarkdown(product, version)
+  },
+
+  async getBlob(url) {
+    await wait()
+    checkAvailable()
+    // No real file in the mock: a text stand-in named after the requested one.
+    return new Blob([`mock content of ${url}\n`], { type: 'text/plain' })
+  },
+
+  async whoami(authorization) {
+    await wait()
+    if (authorization === demoAccepted[0]) return { method: 'basic', name: 'alice', subject: 'basic:alice', scopes: ['read', 'publish'] }
+    if (authorization === demoAccepted[1])
+      return { method: 'token', name: 'upload-token', subject: 'token:e2186dbdb1bb', tokenId: 'e2186dbdb1bb' }
+    throw new UnauthorizedError(['basic', 'bearer'])
   },
 }

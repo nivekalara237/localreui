@@ -9,6 +9,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router-dom'
 import { router } from './app/router'
+import { AuthProvider } from './auth/AuthProvider'
 import { loadRuntimeConfig } from './config'
 import { I18nProvider } from './i18n'
 
@@ -17,7 +18,9 @@ void loadRuntimeConfig().then(() =>
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <I18nProvider>
-        <RouterProvider router={router} />
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
       </I18nProvider>
     </StrictMode>,
   ),

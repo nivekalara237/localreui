@@ -1,14 +1,17 @@
 import { Link } from 'react-router-dom'
+import { useAuth } from '@/auth/context'
 import { asset, links, publishEnabled } from '@/config'
 import { useI18n } from '@/i18n'
 import { locales, type Locale } from '@/i18n'
 import { useTheme } from '@/hooks/useTheme'
 import { Button } from '../atoms/Button'
 import { GithubIcon } from '../atoms/GithubIcon'
+import { Icon } from '../atoms/Icon'
 
 export function AppHeader() {
   const { dark, toggle } = useTheme()
   const { t, locale, setLocale } = useI18n()
+  const { identity, logout } = useAuth()
   const themeLabel = dark ? t('nav.themeLight') : t('nav.themeDark')
   return (
     <header className="border-b border-line bg-surface">
@@ -36,6 +39,19 @@ export function AppHeader() {
           >
             {t('nav.publish')}
           </Link>
+        )}
+        {identity && (
+          <div className="mr-3 flex items-center gap-1 border-r border-line pr-3">
+            <span
+              className="flex max-w-[10rem] items-center gap-1.5 text-[13px] text-muted"
+              title={t('auth.signedIn', { name: identity.name, method: identity.method })}
+            >
+              <Icon name="user" size={16} className="shrink-0" />
+              <span className="truncate">{identity.name}</span>
+              <span className="hidden font-mono text-[11px] uppercase text-subtle md:inline">{identity.method}</span>
+            </span>
+            <Button variant="ghost" iconOnly icon="logout" onClick={logout} aria-label={t('auth.logout')} title={t('auth.logout')} />
+          </div>
         )}
         <div className="mr-2 flex" role="group" aria-label={t('nav.language')}>
           {(Object.keys(locales) as Locale[]).map((l) => (

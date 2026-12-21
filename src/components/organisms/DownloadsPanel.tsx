@@ -1,14 +1,14 @@
 import { registry } from '@/api/client'
 import type { Artifact, ProductIndex } from '@/api/types'
-import { resolveUrl } from '@/config'
 import { useAsync } from '@/hooks/useAsync'
 import { recommend, usePlatform } from '@/lib/platform'
 import { useI18n } from '@/i18n'
-import { AnchorButton, LinkButton } from '../atoms/Button'
+import { LinkButton } from '../atoms/Button'
 import { Chip } from '../atoms/Chip'
 import { Icon } from '../atoms/Icon'
 import { OsIcon } from '../atoms/OsIcon'
 import { Skeleton } from '../atoms/Skeleton'
+import { DownloadButton } from '../molecules/Download'
 import { Panel } from '../molecules/Panel'
 
 const primary = (a: Artifact) => a.kind === 'archive' || a.kind === 'binary' || a.kind === 'file'
@@ -67,12 +67,13 @@ export function DownloadsPanel({ index }: { index: ProductIndex }) {
                     <span title={formatBytes(a.size)}>{formatSize(a.size)}</span>
                   </div>
                 </div>
-                <AnchorButton
+                <DownloadButton
                   size="sm"
                   iconOnly
                   icon="download"
-                  href={resolveUrl(a.url)}
-                  download
+                  url={a.url}
+                  bytes={a.size}
+                  os={a.os}
                   aria-label={t('downloads.file', { name: a.name })}
                 />
               </li>

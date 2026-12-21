@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { ProductIndex, Release } from '@/api/types'
+import { describePublisher } from '@/auth/credentials'
 import { useI18n } from '@/i18n'
 import { versionPath } from '@/lib/paths'
 import { Chip } from '../atoms/Chip'
@@ -63,11 +64,28 @@ export function ReleaseHeader({ release: r, index }: { release: Release; index: 
           </Item>
         )}
         <Item label={t('release.publishedBy')}>
-          <span className="font-mono text-[13px]" title={t('release.publishedByHint')}>
-            {r.publishedBy}
-          </span>
+          <Publisher publishedBy={r.publishedBy} />
         </Item>
       </dl>
     </header>
+  )
+}
+
+/** `basic:alice` is a user; a 12-hex identifier is the upload token. Shown as text only (rule 10). */
+function Publisher({ publishedBy }: { publishedBy: string }) {
+  const { t } = useI18n()
+  const publisher = describePublisher(publishedBy)
+  if (publisher.kind === 'user')
+    return (
+      <span className="inline-flex items-center gap-1.5 text-[13px]" title={t('release.publishedByUserHint')}>
+        <Icon name="user" size={14} className="text-subtle" />
+        <span className="font-medium">{publisher.name}</span>
+        <span className="text-subtle">{t('release.publishedByUser')}</span>
+      </span>
+    )
+  return (
+    <span className="font-mono text-[13px]" title={t('release.publishedByHint')}>
+      {publisher.kind === 'token' ? t('release.publishedByToken', { id: publisher.id }) : publisher.value}
+    </span>
   )
 }

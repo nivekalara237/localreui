@@ -52,6 +52,21 @@ export function resolveUrl(url: string): string {
   return apiBase + (url.startsWith('/') ? url : `/${url}`)
 }
 
+/**
+ * True when `url` (already resolved) points at the registry: the origin of the API, or the public
+ * origin of the registry. The read credentials are sent there only, never to another host.
+ */
+export function isRegistryUrl(url: string): boolean {
+  try {
+    const origin = new URL(url, window.location.href).origin
+    const registryOrigins = [new URL(apiBase, window.location.href).origin]
+    if (publicBase) registryOrigins.push(new URL(publicBase).origin)
+    return registryOrigins.includes(origin)
+  } catch {
+    return false
+  }
+}
+
 /** Absolute URL for a command copied into a terminal (curl, cosign). */
 export function absoluteUrl(url: string): string {
   if (isAbsolute(url)) return url
@@ -60,7 +75,7 @@ export function absoluteUrl(url: string): string {
 }
 
 export const links = {
-  docs: import.meta.env.VITE_DOCS_URL ?? 'https://local-registry.nivekaa.com',
+  docs: import.meta.env.VITE_DOCS_URL ?? 'https://docs.localregistry.dev',
   // A getter: apiBase is only known once config.json is read.
   get api() {
     return import.meta.env.VITE_API_URL ?? `${apiBase}/products`
