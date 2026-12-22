@@ -1,11 +1,5 @@
 import { useId, useState, SubmitEvent } from 'react'
-import {
-	AuthDisabledError,
-	HttpsRequiredError,
-	SessionNotKeptError,
-	TooManyAttemptsError,
-	UnauthorizedError
-} from '@/api/errors'
+import { AuthDisabledError, HttpsRequiredError, SessionNotKeptError, TooManyAttemptsError, UnauthorizedError } from '@/api/errors'
 import { useAuth } from '@/auth/context'
 import { isInsecureTransport, isValidUsername, type Scheme } from '@/auth/credentials'
 import { apiBase } from '@/config'
