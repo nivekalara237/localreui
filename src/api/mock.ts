@@ -1,4 +1,7 @@
-import { BadRequestError, NotFoundError, RegistryUnavailableError } from './errors'
+import { authorizationFor } from '@/auth/credentials'
+import { getAuthorization, signalUnauthorized } from '@/auth/session'
+import type { Identity } from '@/auth/session'
+import { BadRequestError, NotFoundError, RegistryUnavailableError, UnauthorizedError } from './errors'
 import type { RegistryClient } from './client'
 import type { Artifact, Change, Owner, ProductIndex, ProductSummary, Release, SearchItem, SearchPage, VersionEntry } from './types'
 
@@ -323,8 +326,38 @@ function findProduct(slug: string): MockProduct {
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 220))
 
+const simulated = () => localStorage.getItem('lr-simulate')
+
+/**
+ * `lr-simulate=auth`: reads are protected (--anonymous-read=false). Demo accounts, mock only:
+ * user `alice` / password `password`, or token `demo-token`.
+ */
+const demoAccepted = [
+  authorizationFor({ scheme: 'basic', username: 'alice', password: 'password' }),
+  authorizationFor({ scheme: 'bearer', token: 'demo-token' }),
+]
+
+const demoIdentities: Identity[] = [
+  { method: 'basic', name: 'alice', subject: 'basic:alice', scopes: ['read', 'publish'] },
+  { method: 'token', name: 'upload-token', subject: 'token:e2186dbdb1bb', tokenId: 'e2186dbdb1bb' },
+]
+
+/**
+ * `lr-simulate=auth-session`: same accounts, but the server opens cookie sessions (`auth.session`).
+ * The mock has no server to hold a cookie: the session is this variable, lost on reload.
+ */
+let mockSession: Identity | null = null
+
 function checkAvailable() {
-  if (localStorage.getItem('lr-simulate') === 'down') throw new RegistryUnavailableError('/api/products')
+  if (simulated() === 'down') throw new RegistryUnavailableError('/api/products')
+  const refused =
+    (simulated() === 'auth' && !demoAccepted.includes(getAuthorization() ?? '')) || (simulated() === 'auth-session' && !mockSession)
+  if (refused) {
+    // A cookie-session server answers `WWW-Authenticate: Session`: no scheme the parser keeps.
+    const schemes: ('basic' | 'bearer')[] = simulated() === 'auth' ? ['basic', 'bearer'] : []
+    signalUnauthorized(schemes)
+    throw new UnauthorizedError(schemes)
+  }
 }
 
 /** The current version: the latest one, else the highest (here: the most recent). */
@@ -474,5 +507,41 @@ export const mockClient: RegistryClient = {
     if (file !== 'INSTALL.md') throw new NotFoundError(url)
     const [, product, , version] = url.split('/')
     return installMarkdown(product, version)
+  },
+
+  async getBlob(url) {
+    await wait()
+    checkAvailable()
+    // No real file in the mock: a text stand-in named after the requested one.
+    return new Blob([`mock content of ${url}\n`], { type: 'text/plain' })
+  },
+
+  async whoami(authorization) {
+    await wait()
+    const index = demoAccepted.indexOf(authorization)
+    if (index >= 0) return demoIdentities[index]
+    throw new UnauthorizedError(['basic', 'bearer'])
+  },
+
+  async authCapabilities() {
+    const session = simulated() === 'auth-session'
+    return { schemes: session || simulated() === 'auth' ? ['basic', 'bearer'] : [], session }
+  },
+
+  async currentSession() {
+    return mockSession
+  },
+
+  async openSession(authorization) {
+    await wait()
+    const index = demoAccepted.indexOf(authorization)
+    if (index < 0) throw new UnauthorizedError([])
+    mockSession = demoIdentities[index]
+    return mockSession
+  },
+
+  async closeSession() {
+    await wait()
+    mockSession = null
   },
 }

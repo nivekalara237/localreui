@@ -1,10 +1,14 @@
 import { Outlet } from 'react-router-dom'
+import { useAuth } from '@/auth/context'
 import { useI18n } from '@/i18n'
 import { AppFooter } from '@/components/organisms/AppFooter'
 import { AppHeader } from '@/components/organisms/AppHeader'
+import { LoginPanel } from '@/components/organisms/LoginPanel'
 
 export function RootLayout() {
   const { t } = useI18n()
+  const { identity, required, generation } = useAuth()
+  const loginNeeded = required !== null && identity === null
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -15,7 +19,7 @@ export function RootLayout() {
       </a>
       <AppHeader />
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
-        <Outlet />
+        {loginNeeded ? <LoginPanel schemes={required} /> : <Outlet key={generation} />}
       </main>
       <AppFooter />
     </div>

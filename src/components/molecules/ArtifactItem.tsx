@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import type { Artifact } from '@/api/types'
-import { resolveUrl } from '@/config'
 import { buildSteps } from '@/lib/commands'
 import { useI18n, type MessageKey } from '@/i18n'
-import { AnchorButton, Button } from '../atoms/Button'
+import { Button } from '../atoms/Button'
 import { Chip } from '../atoms/Chip'
 import { Icon } from '../atoms/Icon'
 import { OsIcon } from '../atoms/OsIcon'
 import { CodeBlock } from './CodeBlock'
 import { CopyButton } from './CopyButton'
+import { DownloadButton, DownloadText } from './Download'
 
 /** SBOM, signature and certificate of a file, when published. */
 function attachments(a: Artifact): [MessageKey, string][] {
@@ -43,9 +43,9 @@ export function ArtifactItem({ product, artifact: a }: ArtifactItemProps) {
             {a.variant && <Chip>{a.variant}</Chip>}
             <span title={formatBytes(a.size)}>{formatSize(a.size)}</span>
             {attachments(a).map(([key, url]) => (
-              <a key={key} href={resolveUrl(url)} className="underline underline-offset-2 hover:text-ink" download>
+              <DownloadText key={key} url={url} className="underline underline-offset-2 hover:text-ink">
                 {t(key)}
-              </a>
+              </DownloadText>
             ))}
           </div>
         </div>
@@ -58,9 +58,9 @@ export function ArtifactItem({ product, artifact: a }: ArtifactItemProps) {
             CURL
             <Icon name="chevronDown" size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
           </Button>
-          <AnchorButton size="sm" variant="solid" icon="download" href={resolveUrl(a.url)} download>
+          <DownloadButton size="sm" variant="solid" icon="download" url={a.url} bytes={a.size} os={a.os}>
             {t('common.download')}
-          </AnchorButton>
+          </DownloadButton>
         </div>
       </div>
       {open && (

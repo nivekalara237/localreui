@@ -64,7 +64,19 @@ Other useful settings, all optional:
 | `VITE_USE_MOCK`  | `true` to use sample data, without a server | `false` |
 | `VITE_BASE_PATH` | Prefix of the interface addresses           | `ui`    |
 
-Browsing needs no account: the registry asks for a token only to publish.
+By default, browsing needs no account: the registry asks for credentials only to publish.
+
+### Protected reads
+
+When the registry runs with `--anonymous-read=false`, every read needs credentials. The interface notices it on the first refused read (401) and asks you to sign in, with a user and password (Basic) or a token (Bearer), as the registry announces. The credentials are checked with `GET /whoami` before being kept. A user and password are kept in the tab's `sessionStorage`, so reloading the page keeps you signed in; closing the tab or signing out forgets them. A token stays in memory only (it is usually the upload token, which never goes to the browser storage): reloading the page asks for it again. Credentials never go in a cookie or a URL.
+
+Downloads then go through the browser with your credentials. Files above 512 MB are too large for that: the interface shows a `curl` command instead, which asks for your password itself.
+
+Use `https` when the registry is on another machine: over `http`, the password crosses the network in clear text, and the sign-in screen warns about it.
+
+To try it without a server, set `VITE_USE_MOCK=true` and, in the browser console, `localStorage.setItem('lr-simulate', 'auth')`, then sign in as `alice` / `password` or with the token `demo-token`.
+
+Unit tests: `npm test`.
 
 ### Embedded in Local Registry
 

@@ -1,8 +1,7 @@
 import type { Artifact } from '@/api/types'
-import { resolveUrl } from '@/config'
 import { useI18n } from '@/i18n'
 import { recommend, usePlatform } from '@/lib/platform'
-import { AnchorButton } from '../atoms/Button'
+import { DownloadButton } from '../molecules/Download'
 import { Chip } from '../atoms/Chip'
 import { OsIcon } from '../atoms/OsIcon'
 
@@ -37,9 +36,9 @@ export function RecommendedDownloads({ artifacts }: { artifacts: Artifact[] }) {
                 <span title={formatBytes(a.size)}>{formatSize(a.size)}</span>
               </div>
             </div>
-            <AnchorButton variant="solid" icon="download" href={resolveUrl(a.url)} download>
+            <DownloadButton variant="solid" icon="download" url={a.url} bytes={a.size} os={a.os}>
               {t('common.download')}
-            </AnchorButton>
+            </DownloadButton>
           </li>
         ))}
       </ul>

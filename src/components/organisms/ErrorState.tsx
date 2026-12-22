@@ -1,4 +1,4 @@
-import { NotFoundError, RegistryUnavailableError } from '@/api/errors'
+import { NotFoundError, RegistryUnavailableError, UnauthorizedError } from '@/api/errors'
 import { useI18n } from '@/i18n'
 import { LinkButton, Button } from '../atoms/Button'
 import { StatePanel } from '../molecules/StatePanel'
@@ -71,5 +71,7 @@ export function UnavailableState({ error, onRetry }: UnavailableStateProps) {
 /** `notFound`: the §6 message for the missing resource (product or version). */
 export function ErrorState({ error, onRetry, notFound }: { error: unknown; onRetry?: () => void; notFound?: string }) {
   if (error instanceof NotFoundError) return <NotFoundState message={notFound} />
+  // The login screen replaces the page (RootLayout): this only shows for an instant.
+  if (error instanceof UnauthorizedError) return null
   return <UnavailableState error={error} onRetry={onRetry} />
 }

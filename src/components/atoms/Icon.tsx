@@ -37,6 +37,19 @@ const paths = {
       <path d="M12 11v5M12 8h.01" />
     </>
   ),
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="10" rx="1.5" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </>
+  ),
+  logout: <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" />,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof paths
