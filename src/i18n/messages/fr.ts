@@ -192,6 +192,10 @@ export const fr: Messages = {
   'auth.invalidUsername': 'Le nom d’utilisateur ne peut pas contenir « : ».',
   'auth.disabled': 'Le serveur n’a aucune authentification configurée : aucune connexion ne peut réussir. Contactez son administrateur.',
   'auth.unreachable': 'Impossible de joindre le registre pour vérifier ces identifiants. Réessayez.',
+  'auth.tooMany': 'Trop d’essais. Réessayez dans {seconds} s.',
+  'auth.tooManyLater': 'Trop d’essais. Réessayez dans quelques minutes.',
+  'auth.httpsRequired': 'Ce registre n’accepte la connexion qu’en https. Contactez son administrateur.',
+  'auth.sessionNotKept': 'Ce navigateur n’a pas accepté la connexion sur cette adresse. Ouvrez le registre en https.',
   'auth.insecureTitle': 'Connexion non chiffrée',
   'auth.insecureText':
     'L’API est servie en http:// depuis une autre machine : votre mot de passe circulerait en clair sur le réseau. Préférez https.',

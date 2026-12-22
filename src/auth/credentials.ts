@@ -65,3 +65,41 @@ export function describePublisher(publishedBy: string): Publisher {
   if (/^[0-9a-f]{12}$/.test(publishedBy)) return { kind: 'token', id: publishedBy }
   return { kind: 'unknown', value: publishedBy }
 }
+
+/** How the server lets a browser read, from the `auth` part of `GET /capabilities`. */
+export interface AuthCapabilities {
+  /** Login schemes the server has configured, in its order. Empty when it says nothing. */
+  schemes: Scheme[]
+  /** True when the server opens read sessions (`POST /auth/session`); false keeps the header login. */
+  session: boolean
+}
+
+/**
+ * Reads the body of `GET /capabilities`. Anything missing or malformed (an older server, a 404 page)
+ * gives `{ schemes: [], session: false }`: the interface then behaves as before sessions existed.
+ */
+export function readAuthCapabilities(body: unknown): AuthCapabilities {
+  const auth = typeof body === 'object' && body !== null ? (body as { auth?: unknown }).auth : undefined
+  if (typeof auth !== 'object' || auth === null) return { schemes: [], session: false }
+  const { schemes, session } = auth as { schemes?: unknown; session?: unknown }
+  const known: Scheme[] = []
+  if (Array.isArray(schemes))
+    for (const value of schemes) {
+      const name = typeof value === 'string' ? value.toLowerCase() : ''
+      if ((name === 'basic' || name === 'bearer') && !known.includes(name)) known.push(name)
+    }
+  return { schemes: known, session: session === true }
+}
+
+/**
+ * Seconds to wait from a `Retry-After` header: a number of seconds or an HTTP date.
+ * Null when absent or unreadable; never negative.
+ */
+export function retryAfterSeconds(header: string | null, now: number = Date.now()): number | null {
+  if (!header) return null
+  const value = header.trim()
+  if (/^\d+$/.test(value)) return Number(value)
+  const date = Date.parse(value)
+  if (Number.isNaN(date)) return null
+  return Math.max(0, Math.ceil((date - now) / 1000))
+}

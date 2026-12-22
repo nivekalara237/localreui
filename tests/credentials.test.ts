@@ -8,6 +8,8 @@ import {
   isInsecureTransport,
   isValidUsername,
   parseSchemes,
+  readAuthCapabilities,
+  retryAfterSeconds,
 } from '../src/auth/credentials.ts'
 
 describe('parseSchemes', () => {
@@ -78,5 +80,40 @@ describe('describePublisher', () => {
   it('keeps anything else as is', () => {
     assert.deepEqual(describePublisher('basic:'), { kind: 'unknown', value: 'basic:' })
     assert.deepEqual(describePublisher('E2186DBDB1BB'), { kind: 'unknown', value: 'E2186DBDB1BB' })
+  })
+})
+
+describe('readAuthCapabilities', () => {
+  it('reads an enabled session and its schemes', () => {
+    assert.deepEqual(readAuthCapabilities({ auth: { schemes: ['basic', 'bearer'], session: true } }), {
+      schemes: ['basic', 'bearer'],
+      session: true,
+    })
+  })
+  it('keeps the header login when the server says nothing (older server)', () => {
+    assert.deepEqual(readAuthCapabilities({ uploads: {} }), { schemes: [], session: false })
+    assert.deepEqual(readAuthCapabilities(null), { schemes: [], session: false })
+    assert.deepEqual(readAuthCapabilities('<html>'), { schemes: [], session: false })
+  })
+  it('accepts only a true boolean, and only known schemes without duplicates', () => {
+    assert.deepEqual(readAuthCapabilities({ auth: { schemes: ['Bearer', 'digest', 'bearer', 3], session: 'true' } }), {
+      schemes: ['bearer'],
+      session: false,
+    })
+  })
+})
+
+describe('retryAfterSeconds', () => {
+  it('reads seconds', () => {
+    assert.equal(retryAfterSeconds('30'), 30)
+  })
+  it('reads an HTTP date', () => {
+    const now = Date.parse('Tue, 22 Dec 2026 10:00:00 GMT')
+    assert.equal(retryAfterSeconds('Tue, 22 Dec 2026 10:00:45 GMT', now), 45)
+    assert.equal(retryAfterSeconds('Tue, 22 Dec 2026 09:00:00 GMT', now), 0)
+  })
+  it('gives null when absent or unreadable', () => {
+    assert.equal(retryAfterSeconds(null), null)
+    assert.equal(retryAfterSeconds('soon'), null)
   })
 })

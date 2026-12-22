@@ -189,6 +189,10 @@ export const en = {
   'auth.invalidUsername': 'The user name cannot contain “:”.',
   'auth.disabled': 'The server has no authentication configured: no sign-in can succeed. Contact its administrator.',
   'auth.unreachable': 'Cannot reach the registry to check these credentials. Try again.',
+  'auth.tooMany': 'Too many attempts. Try again in {seconds} s.',
+  'auth.tooManyLater': 'Too many attempts. Try again in a few minutes.',
+  'auth.httpsRequired': 'This registry accepts sign-in over https only. Contact its administrator.',
+  'auth.sessionNotKept': 'This browser did not accept the sign-in on this address. Open the registry over https.',
   'auth.insecureTitle': 'Unencrypted connection',
   'auth.insecureText':
     'The API is served over http:// from another machine: your password would cross the network in clear text. Prefer https.',

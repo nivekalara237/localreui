@@ -9,9 +9,10 @@ export interface AuthState {
   required: Scheme[] | null
   /** Changes on login and logout: a key that remounts the pages so they read again. */
   generation: number
-  /** Checks the credentials with `GET /whoami`, then keeps them in memory. Rejects when refused. */
+  /** Checks the credentials with the server, then opens the session. Rejects when refused. */
   login: (credentials: Credentials) => Promise<void>
-  logout: () => void
+  /** Never rejects. */
+  logout: () => Promise<void>
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

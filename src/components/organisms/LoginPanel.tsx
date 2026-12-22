@@ -1,5 +1,11 @@
-import { useId, useState, type FormEvent } from 'react'
-import { AuthDisabledError, UnauthorizedError } from '@/api/errors'
+import { useId, useState, SubmitEvent } from 'react'
+import {
+	AuthDisabledError,
+	HttpsRequiredError,
+	SessionNotKeptError,
+	TooManyAttemptsError,
+	UnauthorizedError
+} from '@/api/errors'
 import { useAuth } from '@/auth/context'
 import { isInsecureTransport, isValidUsername, type Scheme } from '@/auth/credentials'
 import { apiBase } from '@/config'
@@ -10,17 +16,26 @@ import { Notice } from '../molecules/Notice'
 
 const schemeLabel: Record<Scheme, MessageKey> = { basic: 'auth.basic', bearer: 'auth.bearer' }
 
-/** The reason a login failed, as a message key. Never echoes what was typed. */
-function failureKey(error: unknown): MessageKey {
-  if (error instanceof UnauthorizedError) return 'auth.invalid'
-  if (error instanceof AuthDisabledError) return 'auth.disabled'
-  return 'auth.unreachable'
+interface Failure {
+  key: MessageKey
+  vars?: Record<string, string | number>
+}
+
+/** The reason a login failed, as a message. Never echoes what was typed. */
+function failureOf(error: unknown): Failure {
+  if (error instanceof UnauthorizedError) return { key: 'auth.invalid' }
+  if (error instanceof AuthDisabledError) return { key: 'auth.disabled' }
+  if (error instanceof TooManyAttemptsError)
+    return error.retryAfter === null ? { key: 'auth.tooManyLater' } : { key: 'auth.tooMany', vars: { seconds: error.retryAfter } }
+  if (error instanceof HttpsRequiredError) return { key: 'auth.httpsRequired' }
+  if (error instanceof SessionNotKeptError) return { key: 'auth.sessionNotKept' }
+  return { key: 'auth.unreachable' }
 }
 
 /**
  * Shown in place of the page when a read answered 401 (`--anonymous-read=false`).
- * Offers the schemes the server announced; the credentials are checked with `/whoami` before the
- * session keeps them (src/auth/session.ts). The fields are emptied once the login is done.
+ * Offers the schemes the server announced; the credentials are checked by the server before a session
+ * opens (src/auth/AuthProvider.tsx). The fields are emptied once the login is done.
  */
 export function LoginPanel({ schemes }: { schemes: Scheme[] }) {
   const { t } = useI18n()
@@ -30,14 +45,14 @@ export function LoginPanel({ schemes }: { schemes: Scheme[] }) {
   const [password, setPassword] = useState('')
   const [token, setToken] = useState('')
   const [pending, setPending] = useState(false)
-  const [failure, setFailure] = useState<MessageKey | null>(null)
+  const [failure, setFailure] = useState<Failure | null>(null)
   const ids = useId()
   const insecure = isInsecureTransport(apiBase, window.location.href)
 
   const usernameError = username && !isValidUsername(username) ? t('auth.invalidUsername') : undefined
   const ready = scheme === 'basic' ? isValidUsername(username) && password.length > 0 : token.trim().length > 0
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault()
     if (!ready || pending) return
     setPending(true)
@@ -45,7 +60,7 @@ export function LoginPanel({ schemes }: { schemes: Scheme[] }) {
     try {
       await login(scheme === 'basic' ? { scheme, username, password } : { scheme, token })
     } catch (error) {
-      setFailure(failureKey(error))
+      setFailure(failureOf(error))
       setPassword('')
       setToken('')
       setPending(false)
@@ -133,7 +148,7 @@ export function LoginPanel({ schemes }: { schemes: Scheme[] }) {
 
         {failure && (
           <p role="alert" className="text-sm text-red-ink">
-            {t(failure)}
+            {t(failure.key, failure.vars)}
           </p>
         )}
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { registry } from '@/api/client'
 import { UnauthorizedError } from '@/api/errors'
 import { useAuth } from '@/auth/context'
+import { usesCookieSession } from '@/auth/session'
 import { resolveUrl } from '@/config'
 import { curlDownload } from '@/lib/commands'
 import { useI18n } from '@/i18n'
@@ -40,8 +41,9 @@ function saveBlob(blob: Blob, fileName: string) {
 }
 
 /**
- * Public reads: a plain link, as before. Logged in: a link cannot send the Authorization header,
- * so the file is fetched with it and saved from a Blob, or, when too large, a curl command is shown.
+ * Public reads, or a cookie session: a plain link (the browser sends the cookie with it). Logged in
+ * with a header: a link cannot send the Authorization header, so the file is fetched with it and saved
+ * from a Blob, or, when too large, a curl command is shown.
  */
 function useDownload({ url, bytes, os = null }: DownloadTarget) {
   const { identity } = useAuth()
@@ -72,7 +74,7 @@ function useDownload({ url, bytes, os = null }: DownloadTarget) {
       onClose={() => setDialog(null)}
     />
   )
-  return { protectedRead: Boolean(identity), href, busy, start, dialogNode }
+  return { protectedRead: Boolean(identity) && !usesCookieSession(), href, busy, start, dialogNode }
 }
 
 interface DownloadDialogProps {

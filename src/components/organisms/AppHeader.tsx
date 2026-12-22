@@ -50,7 +50,14 @@ export function AppHeader() {
               <span className="truncate">{identity.name}</span>
               <span className="hidden font-mono text-[11px] uppercase text-subtle md:inline">{identity.method}</span>
             </span>
-            <Button variant="ghost" iconOnly icon="logout" onClick={logout} aria-label={t('auth.logout')} title={t('auth.logout')} />
+            <Button
+              variant="ghost"
+              iconOnly
+              icon="logout"
+              onClick={() => void logout()}
+              aria-label={t('auth.logout')}
+              title={t('auth.logout')}
+            />
           </div>
         )}
         <div className="mr-2 flex" role="group" aria-label={t('nav.language')}>

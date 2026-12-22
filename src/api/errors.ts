@@ -40,3 +40,27 @@ export class AuthDisabledError extends Error {
     super('Authentication is not configured on the server')
   }
 }
+
+/** 429 on `POST /auth/session`: too many failed logins. `retryAfter` in seconds, when the server says. */
+export class TooManyAttemptsError extends Error {
+  constructor(public retryAfter: number | null) {
+    super('Too many attempts')
+  }
+}
+
+/**
+ * The server opened a session but the browser did not keep it: `/whoami` right after the login does
+ * not know it. WebKit (Safari, DuckDuckGo on macOS) drops a `Secure` cookie sent over `http://`.
+ */
+export class SessionNotKeptError extends Error {
+  constructor() {
+    super('The browser did not keep the session')
+  }
+}
+
+/** 400 on `POST /auth/session`: the server opens sessions over https only (or on the local machine). */
+export class HttpsRequiredError extends Error {
+  constructor() {
+    super('Sessions need https')
+  }
+}

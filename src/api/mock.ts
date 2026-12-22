@@ -1,5 +1,6 @@
 import { authorizationFor } from '@/auth/credentials'
 import { getAuthorization, signalUnauthorized } from '@/auth/session'
+import type { Identity } from '@/auth/session'
 import { BadRequestError, NotFoundError, RegistryUnavailableError, UnauthorizedError } from './errors'
 import type { RegistryClient } from './client'
 import type { Artifact, Change, Owner, ProductIndex, ProductSummary, Release, SearchItem, SearchPage, VersionEntry } from './types'
@@ -336,11 +337,26 @@ const demoAccepted = [
   authorizationFor({ scheme: 'bearer', token: 'demo-token' }),
 ]
 
+const demoIdentities: Identity[] = [
+  { method: 'basic', name: 'alice', subject: 'basic:alice', scopes: ['read', 'publish'] },
+  { method: 'token', name: 'upload-token', subject: 'token:e2186dbdb1bb', tokenId: 'e2186dbdb1bb' },
+]
+
+/**
+ * `lr-simulate=auth-session`: same accounts, but the server opens cookie sessions (`auth.session`).
+ * The mock has no server to hold a cookie: the session is this variable, lost on reload.
+ */
+let mockSession: Identity | null = null
+
 function checkAvailable() {
   if (simulated() === 'down') throw new RegistryUnavailableError('/api/products')
-  if (simulated() === 'auth' && !demoAccepted.includes(getAuthorization() ?? '')) {
-    signalUnauthorized(['basic', 'bearer'])
-    throw new UnauthorizedError(['basic', 'bearer'])
+  const refused =
+    (simulated() === 'auth' && !demoAccepted.includes(getAuthorization() ?? '')) || (simulated() === 'auth-session' && !mockSession)
+  if (refused) {
+    // A cookie-session server answers `WWW-Authenticate: Session`: no scheme the parser keeps.
+    const schemes: ('basic' | 'bearer')[] = simulated() === 'auth' ? ['basic', 'bearer'] : []
+    signalUnauthorized(schemes)
+    throw new UnauthorizedError(schemes)
   }
 }
 
@@ -502,9 +518,30 @@ export const mockClient: RegistryClient = {
 
   async whoami(authorization) {
     await wait()
-    if (authorization === demoAccepted[0]) return { method: 'basic', name: 'alice', subject: 'basic:alice', scopes: ['read', 'publish'] }
-    if (authorization === demoAccepted[1])
-      return { method: 'token', name: 'upload-token', subject: 'token:e2186dbdb1bb', tokenId: 'e2186dbdb1bb' }
+    const index = demoAccepted.indexOf(authorization)
+    if (index >= 0) return demoIdentities[index]
     throw new UnauthorizedError(['basic', 'bearer'])
+  },
+
+  async authCapabilities() {
+    const session = simulated() === 'auth-session'
+    return { schemes: session || simulated() === 'auth' ? ['basic', 'bearer'] : [], session }
+  },
+
+  async currentSession() {
+    return mockSession
+  },
+
+  async openSession(authorization) {
+    await wait()
+    const index = demoAccepted.indexOf(authorization)
+    if (index < 0) throw new UnauthorizedError([])
+    mockSession = demoIdentities[index]
+    return mockSession
+  },
+
+  async closeSession() {
+    await wait()
+    mockSession = null
   },
 }
