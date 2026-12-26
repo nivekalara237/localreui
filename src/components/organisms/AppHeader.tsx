@@ -1,18 +1,21 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/auth/context'
+import { currentReturnPath, LOGIN_PATH } from '@/auth/paths'
+import { offersLogin } from '@/auth/session'
 import { asset, links, publishEnabled } from '@/config'
 import { useI18n } from '@/i18n'
-import { locales, type Locale } from '@/i18n'
-import { useTheme } from '@/hooks/useTheme'
-import { Button } from '../atoms/Button'
+import { LinkButton } from '../atoms/Button'
+import { LanguageSwitch, ThemeButton } from '../molecules/Preferences'
 import { GithubIcon } from '../atoms/GithubIcon'
-import { Icon } from '../atoms/Icon'
+import { UserMenu } from './UserMenu'
 
 export function AppHeader() {
-  const { dark, toggle } = useTheme()
-  const { t, locale, setLocale } = useI18n()
-  const { identity, logout } = useAuth()
-  const themeLabel = dark ? t('nav.themeLight') : t('nav.themeDark')
+  const { t } = useI18n()
+  const { identity } = useAuth()
+  const location = useLocation()
+  // Hidden for a caller the server does not let publish; shown when the server says nothing.
+  const mayPublish = !(identity && Array.isArray(identity.scopes) && !identity.scopes.includes('publish'))
+  const onLoginPage = location.pathname === LOGIN_PATH
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex h-14 max-w-6xl items-center px-4">
@@ -32,7 +35,7 @@ export function AppHeader() {
             </a>
           ))}
         </nav>
-        {publishEnabled && (
+        {publishEnabled && mayPublish && (
           <Link
             to="/publish"
             className="mr-3 hidden h-8 items-center border border-ink px-3 text-[13px] font-medium hover:bg-ink hover:text-canvas sm:inline-flex"
@@ -40,41 +43,19 @@ export function AppHeader() {
             {t('nav.publish')}
           </Link>
         )}
-        {identity && (
-          <div className="mr-3 flex items-center gap-1 border-r border-line pr-3">
-            <span
-              className="flex max-w-[10rem] items-center gap-1.5 text-[13px] text-muted"
-              title={t('auth.signedIn', { name: identity.name, method: identity.method })}
-            >
-              <Icon name="user" size={16} className="shrink-0" />
-              <span className="truncate">{identity.name}</span>
-              <span className="hidden font-mono text-[11px] uppercase text-subtle md:inline">{identity.method}</span>
-            </span>
-            <Button
-              variant="ghost"
-              iconOnly
-              icon="logout"
-              onClick={() => void logout()}
-              aria-label={t('auth.logout')}
-              title={t('auth.logout')}
-            />
-          </div>
+        <UserMenu />
+        {!identity && !onLoginPage && offersLogin() && (
+          <LinkButton
+            to={`${LOGIN_PATH}?next=${encodeURIComponent(currentReturnPath(location, ''))}`}
+            variant="ghost"
+            size="sm"
+            icon="user"
+            className="mr-2"
+          >
+            {t('nav.login')}
+          </LinkButton>
         )}
-        <div className="mr-2 flex" role="group" aria-label={t('nav.language')}>
-          {(Object.keys(locales) as Locale[]).map((l) => (
-            <button
-              key={l}
-              type="button"
-              aria-pressed={locale === l}
-              onClick={() => setLocale(l)}
-              className={`h-7 border px-2 font-mono text-[11px] font-medium uppercase ${
-                locale === l ? 'border-ink bg-ink text-canvas' : 'border-line-strong text-muted hover:text-ink'
-              }`}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
+        <LanguageSwitch />
         <a
           href={links.github}
           target="_blank"
@@ -85,7 +66,7 @@ export function AppHeader() {
         >
           <GithubIcon />
         </a>
-        <Button variant="ghost" iconOnly icon={dark ? 'sun' : 'moon'} onClick={toggle} aria-label={themeLabel} title={themeLabel} />
+        <ThemeButton />
       </div>
     </header>
   )

@@ -1,8 +1,9 @@
-import { authorizationFor } from '@/auth/credentials'
-import { getAuthorization, signalUnauthorized } from '@/auth/session'
+import { authorizationFor, type OidcProvider } from '@/auth/credentials'
+import { basePath } from '@/config'
+import { getAuthorization, rememberCsrfToken, signalUnauthorized } from '@/auth/session'
 import type { Identity } from '@/auth/session'
-import { BadRequestError, NotFoundError, RegistryUnavailableError, UnauthorizedError } from './errors'
-import type { RegistryClient } from './client'
+import { BadRequestError, NotFoundError, RegistryUnavailableError, UnauthorizedError, WriteRefusedError } from './errors'
+import type { RegistryClient, UploadClient } from './client'
 import type { Artifact, Change, Owner, ProductIndex, ProductSummary, Release, SearchItem, SearchPage, VersionEntry } from './types'
 
 /** Mock-only description of what a product builds; the API does not expose it. */
@@ -344,14 +345,27 @@ const demoIdentities: Identity[] = [
 
 /**
  * `lr-simulate=auth-session`: same accounts, but the server opens cookie sessions (`auth.session`).
+ * `lr-simulate=oidc`: the same, plus an OIDC issuer "Demo SSO" (form: alice / password; the redirect
+ * comes back with `login_error=denied`, the mock having no issuer to send the person to; its logout
+ * comes back with `logout=done`).
  * The mock has no server to hold a cookie: the session is this variable, lost on reload.
  */
 let mockSession: Identity | null = null
 
+const cookieSimulated = () => simulated() === 'auth-session' || simulated() === 'oidc'
+
+const demoProvider: OidcProvider = {
+  name: 'demo',
+  label: 'Demo SSO',
+  redirect: true,
+  selfLogin: true,
+  login: '/auth/oidc/demo/login',
+  logout: '/auth/oidc/demo/logout',
+}
+
 function checkAvailable() {
   if (simulated() === 'down') throw new RegistryUnavailableError('/api/products')
-  const refused =
-    (simulated() === 'auth' && !demoAccepted.includes(getAuthorization() ?? '')) || (simulated() === 'auth-session' && !mockSession)
+  const refused = (simulated() === 'auth' && !demoAccepted.includes(getAuthorization() ?? '')) || (cookieSimulated() && !mockSession)
   if (refused) {
     // A cookie-session server answers `WWW-Authenticate: Session`: no scheme the parser keeps.
     const schemes: ('basic' | 'bearer')[] = simulated() === 'auth' ? ['basic', 'bearer'] : []
@@ -419,7 +433,56 @@ function search(params: URLSearchParams): SearchPage {
   return { apiVersion: 'local-registry/v1', items: page.map(toItem), total: matches.length, limit, next }
 }
 
+/** True when the demo data already holds this version. */
+function isPublished(product: string, version: string): boolean {
+  const found = summaries.find((p) => p.product === product)
+  return found ? versionList(found).some((v) => v.version === version) : false
+}
+
+/** Waits like a request would, and gives up when the publish is cancelled. */
+function sendDelay(signal?: AbortSignal, ms = 180): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new DOMException('aborted', 'AbortError'))
+    const timer = setTimeout(resolve, ms)
+    signal?.addEventListener('abort', () => {
+      clearTimeout(timer)
+      reject(new DOMException('aborted', 'AbortError'))
+    })
+  })
+}
+
+/**
+ * The publish routes of the mock: nothing is stored. Without a session, the writes answer 401 as the
+ * server would; a published version of the demo data answers 409.
+ */
+const mockUploads: UploadClient = {
+  async putFile(product, version, name, body, _sha256, signal) {
+    await sendDelay(signal)
+    if (!mockSession) throw new WriteRefusedError(401, 'unauthorized')
+    if (isPublished(product, version))
+      throw new WriteRefusedError(409, `version ${product}/${version} is already published and cannot be changed`)
+    return { name, size: body.size, sha256: '' }
+  },
+  async startUpload(_product, _version, _name, size, signal) {
+    await sendDelay(signal)
+    const partSize = 64 * 1024 * 1024
+    return { uploadId: 'MOCKUPLOAD', partSize, partsCount: Math.ceil(size / partSize) }
+  },
+  async putPart(_product, _version, _uploadId, _number, _body, _sha256, signal) {
+    await sendDelay(signal)
+  },
+  async completeUpload(_product, _version, _uploadId, sha256, signal) {
+    await sendDelay(signal)
+    return { name: '', size: 0, sha256 }
+  },
+  async cancelUpload() {},
+  async publish(_product, _version, _latest, signal) {
+    await sendDelay(signal, 400)
+  },
+}
+
 export const mockClient: RegistryClient = {
+  uploads: mockUploads,
   async listProducts() {
     await wait()
     checkAvailable()
@@ -430,6 +493,12 @@ export const mockClient: RegistryClient = {
       latest,
       updatedAt,
     }))
+  },
+
+  // An older server: the route is absent, the profile falls back to reading the indexes.
+  async searchReleases() {
+    await wait()
+    throw new NotFoundError('/releases/search')
   },
 
   async searchProducts(params) {
@@ -524,12 +593,33 @@ export const mockClient: RegistryClient = {
   },
 
   async authCapabilities() {
-    const session = simulated() === 'auth-session'
-    return { schemes: session || simulated() === 'auth' ? ['basic', 'bearer'] : [], session }
+    const session = cookieSimulated()
+    return {
+      schemes: session || simulated() === 'auth' ? ['basic', 'bearer'] : [],
+      session,
+      oidc: simulated() === 'oidc' ? [demoProvider] : [],
+    }
+  },
+
+  async providerLogin(_provider, username, password) {
+    await wait()
+    if (username !== 'alice' || password !== 'password') throw new UnauthorizedError([])
+    mockSession = { method: 'oidc', name: 'alice', subject: 'oauth2:demo:5f0c9d2e', email: 'alice@example.com', scopes: ['read'] }
+    rememberCsrfToken('mock-csrf')
+    return mockSession
+  },
+
+  providerRedirectUrl(_provider, returnTo) {
+    return `${basePath}${returnTo}${returnTo.includes('?') ? '&' : '?'}login_error=denied`
   },
 
   async currentSession() {
     return mockSession
+  },
+
+  logoutAtProvider(_provider, _csrfToken, returnTo) {
+    mockSession = null
+    window.location.assign(`${basePath}${returnTo}${returnTo.includes('?') ? '&' : '?'}logout=done`)
   },
 
   async openSession(authorization) {

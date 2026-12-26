@@ -64,3 +64,30 @@ export class HttpsRequiredError extends Error {
     super('Sessions need https')
   }
 }
+
+/** 403 on a cookie-session login: the origin of the interface is not in the server's `cors.allowed-origins`. */
+export class OriginRefusedError extends Error {
+  constructor() {
+    super('This origin may not log in')
+  }
+}
+
+/** 502 on an OIDC form login: the identity provider did not answer. */
+export class ProviderUnavailableError extends Error {
+  constructor() {
+    super('Identity provider unavailable')
+  }
+}
+
+/**
+ * A write of the publish flow refused by the server (`PUT …/files`, uploads, `POST …/publish`).
+ * `message` is the server's `{"error"}`: shown as text only, never interpreted.
+ */
+export class WriteRefusedError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message)
+  }
+}
