@@ -71,7 +71,10 @@ export function ReleaseHeader({ release: r, index }: { release: Release; index: 
   )
 }
 
-/** `basic:alice` is a user; a 12-hex identifier is the upload token. Shown as text only (rule 10). */
+/**
+ * `basic:alice` is a user, `oauth2:<issuer>:<subject>` an account of an identity provider, a 12-hex
+ * identifier the upload token. Shown as text only (rule 10).
+ */
 function Publisher({ publishedBy }: { publishedBy: string }) {
   const { t } = useI18n()
   const publisher = describePublisher(publishedBy)
@@ -83,9 +86,22 @@ function Publisher({ publishedBy }: { publishedBy: string }) {
         <span className="text-subtle">{t('release.publishedByUser')}</span>
       </span>
     )
-  return (
-    <span className="font-mono text-[13px]" title={t('release.publishedByHint')}>
-      {publisher.kind === 'token' ? t('release.publishedByToken', { id: publisher.id }) : publisher.value}
-    </span>
-  )
+  if (publisher.kind === 'account')
+    return (
+      <span
+        className="inline-flex min-w-0 items-center gap-1.5 text-[13px]"
+        title={t('release.publishedByAccountHint', { issuer: publisher.issuer, subject: publisher.subject })}
+      >
+        <Icon name="user" size={14} className="shrink-0 text-subtle" />
+        <span className="max-w-[16rem] truncate font-mono">{publisher.subject}</span>
+        <span className="shrink-0 text-subtle">({publisher.issuer})</span>
+      </span>
+    )
+  if (publisher.kind === 'token')
+    return (
+      <span className="font-mono text-[13px]" title={t('release.publishedByHint')}>
+        {t('release.publishedByToken', { id: publisher.id })}
+      </span>
+    )
+  return <span className="font-mono text-[13px]">{publisher.value}</span>
 }

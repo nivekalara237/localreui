@@ -102,3 +102,25 @@ export interface Release {
   artifacts: Artifact[]
   checksums: { name: string; url: string; signature: string | null; certificate: string | null } | null
 }
+
+/** A version found by `GET /releases/search?publishedBy=`. */
+export interface ReleaseSearchItem {
+  product: string
+  /** The displayName of the product card. */
+  displayName: string
+  version: string
+  publishedAt: string
+  publishedBy: string
+  prerelease: boolean
+  /** `false`, `true` or a message, as in index.json. */
+  deprecated: boolean | string
+}
+
+export interface ReleaseSearchPage {
+  apiVersion: string
+  items: ReleaseSearchItem[]
+  total: number
+  limit: number
+  /** Cursor of the next page, `null` on the last one. */
+  next: string | null
+}

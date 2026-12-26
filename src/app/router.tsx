@@ -4,8 +4,10 @@ import { basePath, publishEnabled } from '@/config'
 import { ProductLayout } from '@/layouts/ProductLayout'
 import { RootLayout } from '@/layouts/RootLayout'
 import { CatalogPage } from '@/pages/CatalogPage'
+import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { OverviewPage } from '@/pages/OverviewPage'
+import { ProfilePage } from '@/pages/ProfilePage'
 import { ArtifactsPage, NotesPage } from '@/pages/ReleasePage'
 import { UnavailablePage } from '@/pages/UnavailablePage'
 import { VersionPage } from '@/pages/VersionPage'
@@ -29,6 +31,8 @@ const page = (node: ReactNode) => (
 
 export const router = createBrowserRouter(
   [
+    // A page of its own, outside the layout of the catalog.
+    { path: 'login', element: <LoginPage /> },
     {
       element: <RootLayout />,
       children: [
@@ -45,6 +49,7 @@ export const router = createBrowserRouter(
           ],
         },
         ...(publishEnabled ? [{ path: 'publish', element: page(<PublishPage />) }] : []),
+        { path: 'profile', element: <ProfilePage /> },
         { path: 'unavailable', element: <UnavailablePage /> },
         { path: '*', element: <NotFoundPage /> },
       ],

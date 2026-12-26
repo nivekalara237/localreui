@@ -13,12 +13,34 @@ import { Notice } from '../molecules/Notice'
 import { Panel } from '../molecules/Panel'
 import { TokenPanel } from './TokenPanel'
 
-export type RunState = { status: 'idle' } | { status: 'running'; progress: Progress } | { status: 'done' }
+/** Why a live publish stopped: the request of the plan that failed, a message key, the server's words. */
+export interface RunFailure {
+  step: number
+  key:
+    | 'publish.run.err.session'
+    | 'publish.run.err.forbidden'
+    | 'publish.run.err.published'
+    | 'publish.run.err.refused'
+    | 'publish.run.err.unavailable'
+  /** The server's `{"error"}`, shown as text only. */
+  detail?: string
+}
+
+export type RunState =
+  | { status: 'idle' }
+  | { status: 'running'; progress: Progress }
+  | { status: 'done'; live: boolean }
+  | { status: 'failed'; failure: RunFailure }
+  | { status: 'cancelled' }
 
 interface StepReviewProps {
   draft: Draft
   plan: PlannedRequest[]
   run: RunState
+  /** The publish is sent to the registry with the cookie session (no upload token). */
+  live: boolean
+  /** Live mode: a session that may publish. */
+  canPublish: boolean
   onLatest: (latest: boolean) => void
   onPublish: () => void
   onCancel: () => void
@@ -34,7 +56,7 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
   )
 }
 
-export function StepReview({ draft: d, plan, run, onLatest, onPublish, onCancel, onRestart }: StepReviewProps) {
+export function StepReview({ draft: d, plan, run, live, canPublish, onLatest, onPublish, onCancel, onRestart }: StepReviewProps) {
   const { t, formatSize } = useI18n()
   const { token } = useUploadToken()
   const files = d.files.filter((f) => !fileError(f, d.files))
@@ -44,11 +66,17 @@ export function StepReview({ draft: d, plan, run, onLatest, onPublish, onCancel,
 
   if (run.status === 'done')
     return (
-      <Panel title={t('publish.done.title')}>
+      <Panel title={run.live ? t('publish.done.liveTitle') : t('publish.done.title')}>
         <div className="space-y-4 p-5">
-          <Notice tone="info" title={t('publish.done.simulated')}>
-            {t('publish.done.simulatedText', { product: d.product, version: d.version })}
-          </Notice>
+          {run.live ? (
+            <Notice tone="info" title={t('publish.done.live', { product: d.product, version: d.version })}>
+              {d.latest ? t('publish.done.liveLatest') : t('publish.done.liveNotLatest')}
+            </Notice>
+          ) : (
+            <Notice tone="info" title={t('publish.done.simulated')}>
+              {t('publish.done.simulatedText', { product: d.product, version: d.version })}
+            </Notice>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button variant="solid" onClick={onRestart}>
               {t('publish.done.again')}
@@ -133,10 +161,14 @@ export function StepReview({ draft: d, plan, run, onLatest, onPublish, onCancel,
         </summary>
         <ol className="divide-y divide-line border-t border-line font-mono text-xs">
           {plan.map((r, i) => {
-            const state = running ? (i < run.progress.step ? 'done' : i === run.progress.step ? 'current' : 'todo') : 'todo'
+            const reached = running ? run.progress.step : run.status === 'failed' ? run.failure.step : -1
+            const state = i < reached ? 'done' : i === reached ? (run.status === 'failed' ? 'failed' : 'current') : 'todo'
             return (
-              <li key={i} className={`flex flex-wrap items-center gap-2 px-4 py-2 ${state === 'current' ? 'bg-surface-2' : ''}`}>
-                <span className="w-5 text-subtle">{state === 'done' ? '✓' : i + 1}</span>
+              <li
+                key={i}
+                className={`flex flex-wrap items-center gap-2 px-4 py-2 ${state === 'current' || state === 'failed' ? 'bg-surface-2' : ''}`}
+              >
+                <span className="w-5 text-subtle">{state === 'done' ? '✓' : state === 'failed' ? '✕' : i + 1}</span>
                 <span className="w-12 font-semibold">{r.method}</span>
                 <span className="min-w-0 flex-1 break-all">{r.path}</span>
                 {r.note && <span className="font-sans text-subtle">{t(r.note.key as MessageKey, r.note.vars)}</span>}
@@ -146,7 +178,25 @@ export function StepReview({ draft: d, plan, run, onLatest, onPublish, onCancel,
         </ol>
       </details>
 
-      <TokenPanel />
+      {!live && <TokenPanel />}
+
+      {run.status === 'failed' && (
+        <div role="alert">
+          <Notice tone="security" title={t(run.failure.key)}>
+            <p className="break-all font-mono text-xs">
+              {plan[run.failure.step]?.method} {plan[run.failure.step]?.path}
+            </p>
+            {run.failure.key === 'publish.run.err.session' && <p className="mt-1">{t('publish.run.err.sessionHint')}</p>}
+            {run.failure.detail && <p className="mt-1 break-words">{t('publish.run.serverSaid', { message: run.failure.detail })}</p>}
+            <p className="mt-1">{t('publish.run.stagedKept')}</p>
+          </Notice>
+        </div>
+      )}
+      {run.status === 'cancelled' && (
+        <Notice tone="warning" title={t('publish.run.cancelled')}>
+          {t('publish.run.stagedKept')}
+        </Notice>
+      )}
 
       {running ? (
         <div className="space-y-2 border border-line bg-surface p-4" aria-live="polite">
@@ -171,9 +221,10 @@ export function StepReview({ draft: d, plan, run, onLatest, onPublish, onCancel,
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-end gap-3">
-          {!token && <span className="text-xs text-subtle">{t('publish.review.needToken')}</span>}
-          <Button variant="solid" icon="download" className="[&>svg]:rotate-180" disabled={!token} onClick={onPublish}>
-            {t('publish.review.publish')}
+          {!live && !token && <span className="text-xs text-subtle">{t('publish.review.needToken')}</span>}
+          {live && !canPublish && <span className="text-xs text-subtle">{t('publish.review.needSession')}</span>}
+          <Button variant="solid" icon="download" className="[&>svg]:rotate-180" disabled={live ? !canPublish : !token} onClick={onPublish}>
+            {run.status === 'failed' || run.status === 'cancelled' ? t('publish.run.retry') : t('publish.review.publish')}
           </Button>
         </div>
       )}

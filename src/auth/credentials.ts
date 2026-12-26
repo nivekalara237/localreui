@@ -56,14 +56,38 @@ export function isInsecureTransport(apiUrl: string, pageUrl: string): boolean {
   }
 }
 
-/** Who published a release: `basic:<user>` for a user, a 12-hex `token_id` for the upload token. */
-export type Publisher = { kind: 'user'; name: string } | { kind: 'token'; id: string } | { kind: 'unknown'; value: string }
+/**
+ * Who published a release: `basic:<user>` for a user, a 12-hex `token_id` for the upload token,
+ * `oauth2:<issuer name>:<subject>` for an OAuth2 or OIDC account (the subject may hold ":" itself).
+ */
+export type Publisher =
+  | { kind: 'user'; name: string }
+  | { kind: 'token'; id: string }
+  | { kind: 'account'; issuer: string; subject: string }
+  | { kind: 'unknown'; value: string }
 
 export function describePublisher(publishedBy: string): Publisher {
   if (publishedBy.startsWith('basic:') && publishedBy.length > 'basic:'.length)
     return { kind: 'user', name: publishedBy.slice('basic:'.length) }
+  const account = /^oauth2:([^:]+):(.+)$/.exec(publishedBy)
+  if (account) return { kind: 'account', issuer: account[1], subject: account[2] }
   if (/^[0-9a-f]{12}$/.test(publishedBy)) return { kind: 'token', id: publishedBy }
   return { kind: 'unknown', value: publishedBy }
+}
+
+/** One OIDC issuer of `GET /capabilities` (`auth.oidc[]`), in the order of the server's configuration. */
+export interface OidcProvider {
+  name: string
+  /** Text of the button and title of the form. */
+  label: string
+  /** The person logs in at the issuer: a full-page navigation to `login`. */
+  redirect: boolean
+  /** The interface may send a user name and password to `login` (JSON). */
+  selfLogin: boolean
+  /** Path of the login route, relative to the API URL (`/auth/oidc/keycloak/login`). */
+  login: string
+  /** Path of the logout at the issuer (`/auth/oidc/keycloak/logout`), when the issuer offers one. */
+  logout?: string
 }
 
 /** How the server lets a browser read, from the `auth` part of `GET /capabilities`. */
@@ -72,23 +96,69 @@ export interface AuthCapabilities {
   schemes: Scheme[]
   /** True when the server opens read sessions (`POST /auth/session`); false keeps the header login. */
   session: boolean
+  /** OIDC issuers; empty without `auth.type: oidc`. Only usable with `session`. */
+  oidc: OidcProvider[]
+}
+
+/**
+ * A path from the API root, nothing else: the interface navigates there, so a value from the server
+ * must never turn into another host (`//evil.example`, `https://…`, `/\\evil`).
+ */
+const isApiPath = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^\/[A-Za-z0-9._~%!$&'()*+,;=:@/-]*$/.test(value) &&
+  !value.startsWith('//') &&
+  !value.includes('/../') &&
+  value.length <= 512
+
+/** Reads `auth.oidc`: an entry without a valid name, login path or way to log in is skipped. */
+function readOidcProviders(value: unknown): OidcProvider[] {
+  if (!Array.isArray(value)) return []
+  const providers: OidcProvider[] = []
+  for (const entry of value) {
+    if (typeof entry !== 'object' || entry === null) continue
+    const { name, label, redirect, selfLogin, login, logout } = entry as Record<string, unknown>
+    if (typeof name !== 'string' || name === '' || !isApiPath(login)) continue
+    if (redirect !== true && selfLogin !== true) continue
+    if (providers.some((provider) => provider.name === name)) continue
+    const text = typeof label === 'string' && label.trim() !== '' ? label.trim() : name
+    providers.push({
+      name,
+      label: text,
+      redirect: redirect === true,
+      selfLogin: selfLogin === true,
+      login,
+      ...(isApiPath(logout) ? { logout } : {}),
+    })
+  }
+  return providers
+}
+
+/**
+ * The issuer of an OIDC session, from the subject `/whoami` gives (`oauth2:<name>:<sub>`), or null
+ * for any other subject. Only the first two colons separate: the issuer's subject may hold more.
+ */
+export function sessionIssuerName(subject: string): string | null {
+  const match = /^oauth2:([^:]+):./.exec(subject)
+  return match ? match[1] : null
 }
 
 /**
  * Reads the body of `GET /capabilities`. Anything missing or malformed (an older server, a 404 page)
- * gives `{ schemes: [], session: false }`: the interface then behaves as before sessions existed.
+ * gives `{ schemes: [], session: false, oidc: [] }`: the interface then behaves as before sessions existed.
  */
 export function readAuthCapabilities(body: unknown): AuthCapabilities {
   const auth = typeof body === 'object' && body !== null ? (body as { auth?: unknown }).auth : undefined
-  if (typeof auth !== 'object' || auth === null) return { schemes: [], session: false }
-  const { schemes, session } = auth as { schemes?: unknown; session?: unknown }
+  if (typeof auth !== 'object' || auth === null) return { schemes: [], session: false, oidc: [] }
+  const { schemes, session, oidc } = auth as { schemes?: unknown; session?: unknown; oidc?: unknown }
   const known: Scheme[] = []
   if (Array.isArray(schemes))
     for (const value of schemes) {
       const name = typeof value === 'string' ? value.toLowerCase() : ''
       if ((name === 'basic' || name === 'bearer') && !known.includes(name)) known.push(name)
     }
-  return { schemes: known, session: session === true }
+  // Every OIDC login ends in a cookie session: without one, the issuers cannot be offered.
+  return { schemes: known, session: session === true, oidc: session === true ? readOidcProviders(oidc) : [] }
 }
 
 /**
@@ -102,4 +172,13 @@ export function retryAfterSeconds(header: string | null, now: number = Date.now(
   const date = Date.parse(value)
   if (Number.isNaN(date)) return null
   return Math.max(0, Math.ceil((date - now) / 1000))
+}
+
+/**
+ * True when `publishedBy` (release.json) names this caller: the subject `/whoami` gives
+ * (`oauth2:<issuer>:<sub>`, `basic:<user>`), or the `token_id` of the upload token.
+ */
+export function isPublishedBy(publishedBy: string, who: { subject: string; tokenId?: string }): boolean {
+  if (!publishedBy) return false
+  return publishedBy === who.subject || (who.tokenId !== undefined && who.tokenId !== '' && publishedBy === who.tokenId)
 }

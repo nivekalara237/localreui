@@ -1,11 +1,16 @@
-import type { AuthCapabilities, Scheme } from './credentials'
+import type { AuthCapabilities, OidcProvider, Scheme } from './credentials'
+import { sessionIssuerName } from './credentials'
+import type { LoginErrorCode, LogoutOutcome } from './paths'
 
 /** The caller as `GET /whoami` describes it. It never holds a secret. */
 export interface Identity {
-  method: 'basic' | 'token' | string
+  method: 'basic' | 'token' | 'oauth2' | 'oidc' | string
   name: string
   subject: string
+  email?: string
+  /** Permissions: `read`, `publish`… */
   scopes?: string[]
+  roles?: string[]
   tokenId?: string
 }
 
@@ -70,6 +75,21 @@ let cookieMode = false
 /** Login schemes from `/capabilities`, offered when a 401 names none (cookie mode answers `Session`). */
 let offeredSchemes: Scheme[] = []
 
+/** OIDC issuers from `/capabilities`, cookie mode only. */
+let offeredProviders: OidcProvider[] = []
+
+/**
+ * Anti-CSRF token of the cookie session (`/whoami`, `POST /auth/session`), sent with writes. Kept in
+ * this module only: never in the identity the screens see, never stored, logged or put in a URL.
+ */
+let csrfToken: string | null = null
+
+/** Outcome of an OIDC redirect that failed (`?login_error=`), shown by the login page. */
+let loginError: LoginErrorCode | null = null
+
+/** Outcome of a logout at the OIDC issuer (`?logout=`, `?logout_error=`), shown until dismissed. */
+let logoutOutcome: LogoutOutcome | null = null
+
 /** Schemes announced by the last 401, or null while no read was refused. */
 let required: Scheme[] | null = null
 
@@ -80,8 +100,10 @@ export interface SessionSnapshot {
   identity: Identity | null
   required: Scheme[] | null
   generation: number
+  loginError: LoginErrorCode | null
+  logoutOutcome: LogoutOutcome | null
 }
-let snapshot: SessionSnapshot = { identity, required, generation }
+let snapshot: SessionSnapshot = { identity, required, generation, loginError, logoutOutcome }
 
 export function getAuthorization(): string | null {
   return authorization
@@ -91,6 +113,60 @@ export function usesCookieSession(): boolean {
   return cookieMode
 }
 
+export function getCsrfToken(): string | null {
+  return csrfToken
+}
+
+/** Keeps the anti-CSRF token of a session answer; the caller passes the identity on without it. */
+export function rememberCsrfToken(token: unknown) {
+  csrfToken = typeof token === 'string' && token !== '' ? token : null
+}
+
+/** Schemes for the Basic or token form: what a 401 asked for, else what the server offers. */
+function formSchemes(asked: Scheme[]): Scheme[] {
+  if (asked.length > 0) return asked
+  if (offeredSchemes.length > 0) return offeredSchemes
+  // An OIDC-only server: no form but the issuers'.
+  return offeredProviders.length > 0 ? [] : ['basic', 'bearer']
+}
+
+/** What the login page offers. */
+export function getLoginOptions(): { schemes: Scheme[]; providers: OidcProvider[] } {
+  return { schemes: formSchemes(required ?? []), providers: offeredProviders }
+}
+
+/** True when a person may log in without being asked first (the "Sign in" button of the header). */
+export function offersLogin(): boolean {
+  return cookieMode && (offeredSchemes.length > 0 || offeredProviders.length > 0)
+}
+
+export function setLoginError(code: LoginErrorCode | null) {
+  loginError = code
+  update()
+}
+
+export function setLogoutOutcome(outcome: LogoutOutcome | null) {
+  logoutOutcome = outcome
+  update()
+}
+
+/** The OIDC issuer of the current session, as `/capabilities` describes it, or null. */
+export function sessionProvider(): OidcProvider | null {
+  if (!cookieMode || (identity?.method !== 'oidc' && identity?.method !== 'oauth2')) return null
+  const name = sessionIssuerName(identity.subject)
+  return offeredProviders.find((provider) => provider.name === name) ?? null
+}
+
+/**
+ * The OIDC issuer that can also end the current session at its side (`logout` in `/capabilities`),
+ * or null: not cookie mode, not an OIDC session, or an issuer without logout.
+ */
+export function issuerLogoutProvider(): OidcProvider | null {
+  if (identity?.method !== 'oidc') return null
+  const provider = sessionProvider()
+  return provider?.logout ? provider : null
+}
+
 /**
  * Applies what `/capabilities` said, before the first read. In cookie mode a header session saved by
  * an earlier page is dropped: the cookie replaces it, and a stored header would hold the password.
@@ -98,6 +174,7 @@ export function usesCookieSession(): boolean {
 export function configureAuth(capabilities: AuthCapabilities) {
   cookieMode = capabilities.session
   offeredSchemes = capabilities.schemes
+  offeredProviders = capabilities.oidc
   if (cookieMode && authorization) {
     authorization = null
     identity = null
@@ -123,7 +200,7 @@ export function getSnapshot(): SessionSnapshot {
 }
 
 function update() {
-  snapshot = { identity, required, generation }
+  snapshot = { identity, required, generation, loginError, logoutOutcome }
   notify()
 }
 
@@ -142,6 +219,8 @@ export function startSession(header: string | null, who: Identity) {
   if (header?.startsWith('Basic ')) save({ authorization: header, identity: who })
   else forget()
   required = null
+  loginError = null
+  logoutOutcome = null
   generation += 1
   update()
 }
@@ -150,6 +229,7 @@ export function startSession(header: string | null, who: Identity) {
 export function endSession() {
   authorization = null
   identity = null
+  csrfToken = null
   forget()
   generation += 1
   update()
@@ -162,9 +242,8 @@ export function endSession() {
 export function signalUnauthorized(schemes: Scheme[]) {
   authorization = null
   identity = null
+  csrfToken = null
   forget()
-  if (schemes.length > 0) required = schemes
-  else if (offeredSchemes.length > 0) required = offeredSchemes
-  else required = ['basic', 'bearer']
+  required = formSchemes(schemes)
   update()
 }

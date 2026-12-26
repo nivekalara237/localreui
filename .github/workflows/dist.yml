@@ -107,8 +107,10 @@ jobs:
 
             ### Run locally
 
+            ```bash
             curl -fsSLO "https://github.com/${{ github.repository }}/releases/latest/download/dist.gz"
             curl -fsSLO "https://github.com/${{ github.repository }}/releases/latest/download/dist.gz.sha256"
             cat dist.gz.sha256 | sha256sum -c - ## if validated deploy
             unzip dist.gz -d webapp && cd webapp
             npx serve --port=3000
+            ```

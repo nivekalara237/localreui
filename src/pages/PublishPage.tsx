@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { registry } from '@/api/client'
+import { RegistryUnavailableError, WriteRefusedError } from '@/api/errors'
+import { useAuth } from '@/auth/context'
+import { currentReturnPath, LOGIN_PATH } from '@/auth/paths'
+import { usesCookieSession, type Identity } from '@/auth/session'
 import { useAsync } from '@/hooks/useAsync'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useI18n } from '@/i18n'
@@ -7,21 +12,41 @@ import { cardReady, emptyDraft, productIssue, versionIssue, type Draft } from '@
 import { fileError, stage, versionIssues, type Issue } from '@/publish/files'
 import { sha256 } from '@/publish/hash'
 import { looksLikePrerelease } from '@/publish/names'
-import { cardFromIndex, emptyCard } from '@/publish/registryYaml'
-import { requestPlan, simulatePublish } from '@/publish/simulation'
+import { cardFromIndex, emptyCard, toYaml } from '@/publish/registryYaml'
+import { requestPlan, simulatePublish, type Progress } from '@/publish/simulation'
+import { PublishStepError, publishVersion } from '@/publish/upload'
 import { TokenProvider } from '@/publish/token'
-import { Button } from '@/components/atoms/Button'
+import { Button, LinkButton } from '@/components/atoms/Button'
 import { Notice } from '@/components/molecules/Notice'
 import { Stepper } from '@/components/molecules/Stepper'
 import { Async } from '@/components/organisms/Async'
 import { ListSkeleton } from '@/components/organisms/Loading'
 import { StepCard } from '@/components/publish/StepCard'
 import { StepFiles } from '@/components/publish/StepFiles'
-import { StepReview, type RunState } from '@/components/publish/StepReview'
+import { StepReview, type RunFailure, type RunState } from '@/components/publish/StepReview'
 import { StepTarget } from '@/components/publish/StepTarget'
 import type { ProductSummary } from '@/api/types'
 
-function Wizard({ products }: { products: ProductSummary[] }) {
+/** What a refused or failed request means for the person, as a message key and the server's words. */
+function describeFailure(error: unknown): Omit<RunFailure, 'step'> {
+  if (error instanceof WriteRefusedError) {
+    if (error.status === 401) return { key: 'publish.run.err.session' }
+    if (error.status === 403 && error.message.startsWith('permission')) return { key: 'publish.run.err.forbidden' }
+    if (error.status === 409) return { key: 'publish.run.err.published' }
+    return { key: 'publish.run.err.refused', detail: error.message }
+  }
+  if (error instanceof RegistryUnavailableError) return { key: 'publish.run.err.unavailable' }
+  return { key: 'publish.run.err.unavailable' }
+}
+
+/** True unless the server says the caller may not publish (`scopes` without `publish`). */
+const mayPublish = (identity: Identity | null) => !(identity && Array.isArray(identity.scopes) && !identity.scopes.includes('publish'))
+
+/**
+ * `live`: the server holds a cookie session, so the publish is sent for real with it and its anti-CSRF
+ * token. Otherwise the publish is simulated in the browser, as before.
+ */
+function Wizard({ products, live, canPublish }: { products: ProductSummary[]; live: boolean; canPublish: boolean }) {
   const { t } = useI18n()
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [step, setStep] = useState(0)
@@ -101,10 +126,30 @@ function Wizard({ products }: { products: ProductSummary[] }) {
 
   function publish() {
     abort.current = new AbortController()
+    const signal = abort.current.signal
+    const onProgress = (progress: Progress) => setRun({ status: 'running', progress })
     setRun({ status: 'running', progress: { step: 0, total: plan.length, percent: 0 } })
-    simulatePublish(plan, (progress) => setRun({ status: 'running', progress }), abort.current.signal).then(
-      () => setRun({ status: 'done' }),
-      () => setRun({ status: 'idle' }),
+    if (!live) {
+      simulatePublish(plan, onProgress, signal).then(
+        () => setRun({ status: 'done', live: false }),
+        () => setRun({ status: 'idle' }),
+      )
+      return
+    }
+    const input = {
+      product: draft.product,
+      version: draft.version,
+      registryYaml: draft.cardMode === 'form' ? toYaml(draft.card) : (draft.cardFile?.text ?? ''),
+      files: draft.files.filter((f) => !fileError(f, draft.files)),
+      latest: draft.latest,
+    }
+    publishVersion(registry.uploads, input, onProgress, signal).then(
+      () => setRun({ status: 'done', live: true }),
+      (error: unknown) => {
+        if (error instanceof PublishStepError) setRun({ status: 'failed', failure: { step: error.step, ...describeFailure(error.cause) } })
+        else if (signal.aborted) setRun({ status: 'cancelled' })
+        else setRun({ status: 'failed', failure: { step: 0, ...describeFailure(error) } })
+      },
     )
   }
 
@@ -118,7 +163,12 @@ function Wizard({ products }: { products: ProductSummary[] }) {
   const steps = [t('publish.step.target'), t('publish.step.card'), t('publish.step.files'), t('publish.step.review')]
   return (
     <div className="space-y-6">
-      <Stepper steps={steps} current={step} reachable={run.status === 'idle' ? reachable : step} onSelect={setStep} />
+      <Stepper
+        steps={steps}
+        current={step}
+        reachable={run.status === 'running' || run.status === 'done' ? step : reachable}
+        onSelect={setStep}
+      />
 
       {step === 0 && (
         <StepTarget
@@ -145,6 +195,8 @@ function Wizard({ products }: { products: ProductSummary[] }) {
           draft={draft}
           plan={plan}
           run={run}
+          live={live}
+          canPublish={canPublish}
           onLatest={(latest) => update({ latest })}
           onPublish={publish}
           onCancel={() => abort.current?.abort()}
@@ -162,7 +214,7 @@ function Wizard({ products }: { products: ProductSummary[] }) {
           </Button>
         </div>
       )}
-      {step === 3 && run.status === 'idle' && (
+      {step === 3 && run.status !== 'running' && run.status !== 'done' && (
         <Button onClick={() => setStep(2)} icon="arrowLeft">
           {t('publish.back')}
         </Button>
@@ -171,11 +223,18 @@ function Wizard({ products }: { products: ProductSummary[] }) {
   )
 }
 
-/** `/publish`: interface only, the upload and the publish are simulated in the browser. */
+/**
+ * `/publish`. With a cookie session (`auth.session`), the version is sent to the registry with the
+ * session; otherwise the upload and the publish are simulated in the browser.
+ */
 export function PublishPage() {
   const { t } = useI18n()
   useDocumentTitle(t('publish.title'))
   const { state, retry } = useAsync(() => registry.listProducts(), [])
+  const { identity } = useAuth()
+  const location = useLocation()
+  const live = usesCookieSession()
+  const canPublish = live && identity !== null && mayPublish(identity)
 
   return (
     <TokenProvider>
@@ -184,11 +243,22 @@ export function PublishPage() {
           <h1 className="text-xl font-semibold">{t('publish.title')}</h1>
           <p className="mt-1 text-muted">{t('publish.intro')}</p>
         </div>
-        <Notice tone="info" title={t('publish.simulationTitle')}>
-          {t('publish.simulationText')}
-        </Notice>
+        {!live && (
+          <Notice tone="info" title={t('publish.simulationTitle')}>
+            {t('publish.simulationText')}
+          </Notice>
+        )}
+        {live && !identity && (
+          <Notice tone="warning" title={t('publish.live.signInTitle')}>
+            <p>{t('publish.live.signInText')}</p>
+            <LinkButton to={`${LOGIN_PATH}?next=${encodeURIComponent(currentReturnPath(location, ''))}`} size="sm" className="mt-2">
+              {t('nav.login')}
+            </LinkButton>
+          </Notice>
+        )}
+        {live && identity && !mayPublish(identity) && <Notice tone="warning" title={t('publish.run.err.forbidden')} />}
         <Async state={state} retry={retry} fallback={<ListSkeleton rows={3} />}>
-          {(products) => <Wizard products={products} />}
+          {(products) => <Wizard products={products} live={live} canPublish={canPublish} />}
         </Async>
       </div>
     </TokenProvider>
